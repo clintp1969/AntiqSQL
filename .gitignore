@@ -1,0 +1,9 @@
+# Build Output Area
+Output/
+Source/BUILDID.ASM
+Tools/testoutput.txt
+
+# Other Build Files
+*.lab
+BUILDID.ASM
+

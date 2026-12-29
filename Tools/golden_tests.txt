@@ -1,0 +1,1665 @@
+TESTAGG: Arcade High Score Aggregates
+1. Total score entries (expect 5)
+*T1
+COUNT(*)
+5
+--- 1 rows returned ---
+2. COUNT(PTS) skips unranked NULLs (5, 4)
+*T1,1
+COUNT(*),COUNT(PTS)
+5,4
+--- 1 rows returned ---
+3. Total & average score (150.0, 37.5, 4)
+*T2,2,1
+SUM(PTS),AVG(PTS),COUNT(PTS)
+150,37.5,4
+--- 1 rows returned ---
+4. MIN / MAX keep type: REAL, CHAR, INT
+*T2,2,3-6,3-6,1,1
+MIN(PTS),MAX(PTS),MIN(PLAYER,MAX(PLAYER,MIN(GAMEID,MAX(GAMEID
+12,64,"ACE","ZAP",1,99
+--- 1 rows returned ---
+5. Expressions inside, aliases DBL & GSUM
+*T2,2
+DBL,GSUM
+75,110
+--- 1 rows returned ---
+6. Pro scores only: PTS >= 20 (3, 25.5)
+*T1,2
+PROS,MIN(PTS)
+3,25.5
+--- 1 rows returned ---
+7. Impossible score > 1000: COUNT 0, NULLs
+*T1,2,3-6
+COUNT(*),SUM(PTS),MAX(PLAYER
+0,,
+--- 1 rows returned ---
+8. Scores linked to known cabinets (4)
+*T1,2
+COUNT(*),AVG(S.PTS)
+4,41.5
+--- 1 rows returned ---
+9. Expect error NOT A GROUP KEY
+[not run]SELECT PLAYER, COUNT(*) FROM SCORES;
+TESTAGG done
+TESTCROS: CROSS JOIN, every GUILDS row with every HEROES row
+1. Every pairing: 3 guilds x 5 heroes = 15 rows
+*T3-10,3-8
+NAME,FNAME
+"PALADINS","ARTHUR"
+"PALADINS","PIP"
+"PALADINS","ROBIN"
+"PALADINS","SCOUT"
+"PALADINS","MORGANA"
+"RANGERS","ARTHUR"
+"RANGERS","PIP"
+"RANGERS","ROBIN"
+"RANGERS","SCOUT"
+"RANGERS","MORGANA"
+"WIZARDS","ARTHUR"
+"WIZARDS","PIP"
+"WIZARDS","ROBIN"
+"WIZARDS","SCOUT"
+"WIZARDS","MORGANA"
+--- 15 rows returned ---
+2. Filtered on key = INNER JOIN (expect 4 rows)
+*T3-10,3-8
+NAME,FNAME
+"PALADINS","ARTHUR"
+"PALADINS","PIP"
+"RANGERS","ROBIN"
+"RANGERS","SCOUT"
+--- 4 rows returned ---
+3. No aliases: every guild with every rookie (3 x 2 = 6 rows)
+*T3-10,3-8
+NAME,FNAME
+"PALADINS","PIP"
+"PALADINS","SCOUT"
+"RANGERS","PIP"
+"RANGERS","SCOUT"
+"WIZARDS","PIP"
+"WIZARDS","SCOUT"
+--- 6 rows returned ---
+4. Hero with a guild NOT theirs: 15 - 4 = 11 rows
+*T3-10,3-8
+NAME,FNAME
+"PALADINS","ROBIN"
+"PALADINS","SCOUT"
+"PALADINS","MORGANA"
+"RANGERS","ARTHUR"
+"RANGERS","PIP"
+"RANGERS","MORGANA"
+"WIZARDS","ARTHUR"
+"WIZARDS","PIP"
+"WIZARDS","ROBIN"
+"WIZARDS","SCOUT"
+"WIZARDS","MORGANA"
+--- 11 rows returned ---
+TESTCROS done
+TESTDEL: DELETE on scratch table DTEST
+1. Expect 5 rows, ANN to EVE
+*T1,3-10,2
+ID,NAME,AGE
+1,"ANN",10.5
+2,"BOB",20
+3,"CAL",30
+4,"DEE",40
+5,"EVE",50
+--- 5 rows returned ---
+2. Expect 3 rows deleted, then ANN and BOB remain
+--- 3 rows deleted ---
+*T1,3-10,2
+ID,NAME,AGE
+1,"ANN",10.5
+2,"BOB",20
+--- 2 rows returned ---
+3. Nothing matches: expect 0 rows deleted
+--- 0 rows deleted ---
+4. Deleted rows stay deleted (COUNT 2), new row gets ID 6
+*T1
+COUNT(*)
+2
+--- 1 rows returned ---
+*T1,3-10,2
+ID,NAME,AGE
+1,"ANN",10.5
+2,"BOB",20
+6,"FAY",60
+--- 3 rows returned ---
+5. No WHERE: expect 3 rows deleted, then COUNT 0
+--- 3 rows deleted ---
+*T1
+COUNT(*)
+0
+--- 1 rows returned ---
+6. DROP TABLE IF EXISTS on a missing table: no message at all
+7. Plain DROP TABLE on a missing table: expect TABLE NOT FOUND
+[not run] DROP TABLE DTEST;
+8. CREATE TABLE IF NOT EXISTS twice: no message, the row survives (ZOE)
+*T1,3-10
+ID,NAME
+1,"ZOE"
+--- 1 rows returned ---
+9. Plain CREATE of an existing table: expect TABLE EXISTS
+[not run] CREATE TABLE DTEST (ID INT);
+10. IF NOT EXISTS with AS SELECT: no message, still just ZOE
+*T1,3-10
+ID,NAME
+1,"ZOE"
+--- 1 rows returned ---
+TESTDEL done
+TESTDIST: SELECT DISTINCT
+--- 1 rows updated ---
+1. DISTINCT NAME: ANN BOB CAL ann (any order), 4 rows
+*T3-8
+NAME
+"ANN"
+"BOB"
+"CAL"
+"ann"
+--- 4 rows returned ---
+2. DISTINCT NAME, G ORDER BY NAME DESC: ann CAL BOB ANN, 4 rows
+*T3-8,1
+NAME,G
+"ann",1
+"CAL",
+"BOB",2
+"ANN",1
+--- 4 rows returned ---
+3. DISTINCT G: NULL 1 2 (NULLs count as one value), 3 rows
+*T1
+G
+1
+2
+
+--- 3 rows returned ---
+4. DISTINCT R: NULL 1.5 2, 3 rows
+*T2
+R
+1.5
+2
+
+--- 3 rows returned ---
+5. DISTINCT * : IDs differ, so all 7 rows
+*T1,3-8,1,2
+ID,NAME,G,R
+1,"ANN",1,1.5
+3,"ANN",1,1.5
+6,"ann",1,1.5
+7,"ANN",1,1.5
+4,"CAL",,2
+2,"BOB",2,
+5,"BOB",2,
+--- 7 rows returned ---
+6. DISTINCT on an expression: ANN BOB CAL, 3 rows
+*T3-8
+U
+"ANN"
+"BOB"
+"CAL"
+--- 3 rows returned ---
+7. DISTINCT + ORDER BY + LIMIT 2: ANN BOB, 2 rows
+*T3-8
+NAME
+"ANN"
+"BOB"
+--- 2 rows returned ---
+8. DISTINCT over GROUP BY: group sizes 3 2 1 1 -> 1 2 3, 3 rows
+*T1
+N
+1
+2
+3
+--- 3 rows returned ---
+9. Without DISTINCT for comparison: 4 rows
+*T1
+N
+1
+1
+2
+3
+--- 4 rows returned ---
+10. CREATE TABLE AS SELECT DISTINCT: 4 rows inserted, then 4 names
+--- 4 rows inserted ---
+*T3-8
+NAME
+"ANN"
+"BOB"
+"CAL"
+"ann"
+--- 4 rows returned ---
+TESTDIST done
+TESTEXPR: expressions in the SELECT list
+1. REAL arithmetic, header YRS*2
+*T3-8,2,2
+FNAME,YRS,YRS*2
+"JAMES",14.5,29
+"PAVEL",3,6
+"ELLEN",18,36
+"BISHOP",,
+"HAN",22.5,45
+--- 5 rows returned ---
+2. AS alias, header DBL
+*T3-8,2
+FNAME,DBL
+"JAMES",29
+"PAVEL",6
+"ELLEN",36
+"BISHOP",
+"HAN",45
+--- 5 rows returned ---
+3. Bare alias (no AS), header NEXTYR
+*T3-8,2
+FNAME,NEXTYR
+"JAMES",15.5
+"PAVEL",4
+"ELLEN",19
+"BISHOP",
+"HAN",23.5
+--- 5 rows returned ---
+4. INT arithmetic stays INT
+*T1,1
+SHIPID,SHIPID*10+
+1,11
+1,11
+2,21
+2,21
+99,991
+--- 5 rows returned ---
+5. Comparison is INT 1/0 (NULL for BISHOP)
+*T3-8,1
+FNAME,VETQ
+"JAMES",1
+"PAVEL",0
+"ELLEN",1
+"BISHOP",
+"HAN",1
+--- 5 rows returned ---
+6. Plain CHAR columns renamed FIRST and LAST
+*T3-8,3-8
+FIRST,LAST
+"JAMES","KIRK"
+"PAVEL","CHEKOV"
+"ELLEN","RIPLEY"
+"BISHOP","ANDROID"
+"HAN","SOLO"
+--- 5 rows returned ---
+7. Literals on every row: X, 3 (7/2 INT), 3.5 (7.0/2 REAL)
+*T3-1,1,2
+'X',7/2,7.0/2
+"X",3,3.5
+"X",3,3.5
+"X",3,3.5
+"X",3,3.5
+"X",3,3.5
+--- 5 rows returned ---
+8. NULL propagates through arithmetic (BISHOP)
+*T3-8,2
+FNAME,YRS*2
+"BISHOP",
+--- 1 rows returned ---
+9. Expressions over a join
+*T3-10,3-8,2
+REGISTRY,FNAME,HALF
+"NCC-1701","JAMES",7.25
+"NCC-1701","PAVEL",1.5
+"NOSTROMO","ELLEN",9
+"NOSTROMO","BISHOP",
+--- 4 rows returned ---
+10. No FROM: one row.  45, then 45 HI 2.5
+*T1
+3*15
+45
+--- 1 rows returned ---
+*T1,3-2,2
+X,U,R
+45,"HI",2.5
+--- 1 rows returned ---
+11. No FROM with WHERE: 0 rows, then COUNT(*) = 1
+*T1
+1
+--- 0 rows returned ---
+*T1
+COUNT(*)
+1
+--- 1 rows returned ---
+12. No FROM into a table: N = 7, then 7 and 8
+--- 1 rows inserted ---
+*T1
+N
+7
+--- 1 rows returned ---
+--- 1 rows inserted ---
+*T1
+N
+7
+8
+--- 2 rows returned ---
+13. Errors: SELECT * needs FROM (EXPECTED FROM); a column name
+without FROM is COLUMN NOT FOUND
+[not run] SELECT *;
+[not run] SELECT FNAME;
+TESTEXPR done
+TESTMRG: External File-Merge Sort (6 x 12 = 72 rows)
+Sorting by RATING DESC, AUTHOR ASC across multiple flushes...
+Tip: Press ESC anytime to abort output after verifying sort order.
+*T1,3-10,1,3-12,2
+ID,AUTHOR,ID,TITLE,RATING
+1,"ASIMOV",5,"DUNE",9.8
+2,"CLARKE",5,"DUNE",9.8
+3,"DICK",5,"DUNE",9.8
+4,"GIBSON",5,"DUNE",9.8
+5,"HERBERT",5,"DUNE",9.8
+6,"LE GUIN",5,"DUNE",9.8
+1,"ASIMOV",1,"FOUNDATION",9.4
+2,"CLARKE",1,"FOUNDATION",9.4
+3,"DICK",1,"FOUNDATION",9.4
+4,"GIBSON",1,"FOUNDATION",9.4
+5,"HERBERT",1,"FOUNDATION",9.4
+6,"LE GUIN",1,"FOUNDATION",9.4
+1,"ASIMOV",4,"NEUROMANCER",9.3
+2,"CLARKE",4,"NEUROMANCER",9.3
+3,"DICK",4,"NEUROMANCER",9.3
+4,"GIBSON",4,"NEUROMANCER",9.3
+5,"HERBERT",4,"NEUROMANCER",9.3
+6,"LE GUIN",4,"NEUROMANCER",9.3
+1,"ASIMOV",6,"LEFT HAND",9.2
+2,"CLARKE",6,"LEFT HAND",9.2
+3,"DICK",6,"LEFT HAND",9.2
+4,"GIBSON",6,"LEFT HAND",9.2
+5,"HERBERT",6,"LEFT HAND",9.2
+6,"LE GUIN",6,"LEFT HAND",9.2
+1,"ASIMOV",2,"RAMA",9.1
+2,"CLARKE",2,"RAMA",9.1
+3,"DICK",2,"RAMA",9.1
+4,"GIBSON",2,"RAMA",9.1
+5,"HERBERT",2,"RAMA",9.1
+6,"LE GUIN",2,"RAMA",9.1
+1,"ASIMOV",11,"DISPOSSESSED",9
+2,"CLARKE",11,"DISPOSSESSED",9
+3,"DICK",11,"DISPOSSESSED",9
+4,"GIBSON",11,"DISPOSSESSED",9
+5,"HERBERT",11,"DISPOSSESSED",9
+6,"LE GUIN",11,"DISPOSSESSED",9
+1,"ASIMOV",7,"CHILDHOOD",8.9
+2,"CLARKE",7,"CHILDHOOD",8.9
+3,"DICK",7,"CHILDHOOD",8.9
+4,"GIBSON",7,"CHILDHOOD",8.9
+5,"HERBERT",7,"CHILDHOOD",8.9
+6,"LE GUIN",7,"CHILDHOOD",8.9
+1,"ASIMOV",3,"UBIK",8.8
+2,"CLARKE",3,"UBIK",8.8
+3,"DICK",3,"UBIK",8.8
+4,"GIBSON",3,"UBIK",8.8
+5,"HERBERT",3,"UBIK",8.8
+6,"LE GUIN",3,"UBIK",8.8
+1,"ASIMOV",10,"MESSIAH",8.7
+2,"CLARKE",10,"MESSIAH",8.7
+3,"DICK",10,"MESSIAH",8.7
+4,"GIBSON",10,"MESSIAH",8.7
+5,"HERBERT",10,"MESSIAH",8.7
+6,"LE GUIN",10,"MESSIAH",8.7
+1,"ASIMOV",9,"COUNT ZERO",8.5
+2,"CLARKE",9,"COUNT ZERO",8.5
+3,"DICK",9,"COUNT ZERO",8.5
+4,"GIBSON",9,"COUNT ZERO",8.5
+5,"HERBERT",9,"COUNT ZERO",8.5
+6,"LE GUIN",9,"COUNT ZERO",8.5
+1,"ASIMOV",8,"VALIS",8.1
+2,"CLARKE",8,"VALIS",8.1
+3,"DICK",8,"VALIS",8.1
+4,"GIBSON",8,"VALIS",8.1
+5,"HERBERT",8,"VALIS",8.1
+6,"LE GUIN",8,"VALIS",8.1
+1,"ASIMOV",12,"UNFINISHED",
+2,"CLARKE",12,"UNFINISHED",
+3,"DICK",12,"UNFINISHED",
+4,"GIBSON",12,"UNFINISHED",
+5,"HERBERT",12,"UNFINISHED",
+6,"LE GUIN",12,"UNFINISHED",
+--- 72 rows returned ---
+TESTEXTR done
+TESTGRP: GROUP BY
+1. Toons per studio (expect 1->3, 2->2)
+*T1,1
+STID,COUNT(*)
+1,3
+2,2
+--- 2 rows returned ---
+2. Several aggregates per group (AVG/SUM REAL, MIN/MAX keep type)
+*T1,1,2,3-8,2
+STID,CYRS,AYRS,MNAME,MXYRS
+1,3,15.66666666,"FRED",22
+2,1,40,"HUEY",40
+--- 2 rows returned ---
+3. Key not selected: one count per studio, no STID col (3, 2)
+*T1
+N
+3
+2
+--- 2 rows returned ---
+4. Two keys: (DOO,N)->1, (JONES,Y)->2, (MCDUCK,N)->1, (MCDUCK,Y)->1
+*T3-8,3-1,1
+LNAME,VET,COUNT(*)
+"DOO","N",1
+"JONES","Y",2
+"MCDUCK","N",1
+"MCDUCK","Y",1
+--- 4 rows returned ---
+5. ORDER BY an aggregate alias, descending (3 then 2)
+*T1,1
+STID,N
+1,3
+2,2
+--- 2 rows returned ---
+6. GROUP BY over a join, ordered by SHOW
+*T3-12,1,2
+SHOW,N,YRS
+"DUCKTALES",2,40
+"SCOOBY DOO",3,15.66666666
+--- 2 rows returned ---
+7. LEFT JOIN: FILMATION with no toons shows COUNT 0
+*T3-10,1
+STUDIO,COUNT(T.FN
+"DISNEY",2
+"FILMATION",0
+"HANNA-B",3
+--- 3 rows returned ---
+8. GROUP BY without aggregates = distinct values (DOO, JONES, MCDUCK)
+*T3-8
+LNAME
+"DOO"
+"JONES"
+"MCDUCK"
+--- 3 rows returned ---
+9. WHERE filters before grouping: vets (YRS >= 18) per studio (2, 1)
+*T1,1
+STID,COUNT(*)
+1,2
+2,1
+--- 2 rows returned ---
+10. Expect error NOT A GROUP KEY (FNAME)
+[not run] SELECT STID, FNAME, COUNT(*) FROM TOONS GROUP BY STID;
+TESTGRP done
+TESTIF: IF(cond, a, b)
+1. CHAR result: BIG for QTY>2, else SMALL; QTY NULL -> SMALL
+expect BIG SMALL BIG SMALL SMALL BIG
+*T3-8,1,3-5
+PRODUCT,QTY,SZ
+"APPLE",3,"BIG"
+"APPLE",1,"SMALL"
+"APPLE",5,"BIG"
+"PEAR",2,"SMALL"
+"PEAR",,"SMALL"
+"PEAR",8,"BIG"
+--- 6 rows returned ---
+2. INT/REAL mix: AMOUNT if 2026, else 0 (REAL column)
+expect 0 20.25 4 0 0 NULL
+*T3-8,1,2
+PRODUCT,YR,A26
+"APPLE",2025,0
+"APPLE",2026,20.25
+"APPLE",2026,4
+"PEAR",2025,0
+"PEAR",,0
+"PEAR",2026,
+--- 6 rows returned ---
+3. Conditional sums per product (the pivot)
+expect APPLE 10.5 24.25 / PEAR 7 0
+*T3-8,2,2
+PRODUCT,Y25,Y26
+"APPLE",10.5,24.25
+"PEAR",7,0
+--- 2 rows returned ---
+4. Conditional count: rows with QTY>2 per product
+expect APPLE 2 / PEAR 1
+*T3-8,2
+PRODUCT,BIGN
+"APPLE",2
+"PEAR",1
+--- 2 rows returned ---
+5. AND / OR / NOT / IS NULL in the condition
+expect Y N N N N N, then N N N N Y N
+*T3-8,3-1
+PRODUCT,A
+"APPLE","Y"
+"APPLE","N"
+"APPLE","N"
+"PEAR","N"
+"PEAR","N"
+"PEAR","N"
+--- 6 rows returned ---
+*T3-8,3-1
+PRODUCT,B
+"APPLE","N"
+"APPLE","N"
+"APPLE","N"
+"PEAR","N"
+"PEAR","Y"
+"PEAR","N"
+--- 6 rows returned ---
+6. Bare value as the condition (SELECT list only): nonzero is true
+expect 3 1 5 2 0 8
+*T3-8,1
+PRODUCT,Q
+"APPLE",3
+"APPLE",1
+"APPLE",5
+"PEAR",2
+"PEAR",0
+"PEAR",8
+--- 6 rows returned ---
+7. IF in WHERE (condition needs a comparison there)
+expect the two QTY>2 APPLE rows and PEAR 2026
+*T3-8,1,1
+PRODUCT,YR,QTY
+"APPLE",2025,3
+"APPLE",2026,5
+"PEAR",2026,8
+--- 3 rows returned ---
+8. Nested IF and IF inside an expression
+expect L L H L ? H, then 13 11 15 12 10 18
+*T3-8,3-1
+PRODUCT,N
+"APPLE","L"
+"APPLE","L"
+"APPLE","H"
+"PEAR","L"
+"PEAR","?"
+"PEAR","H"
+--- 6 rows returned ---
+*T3-8,1
+PRODUCT,T
+"APPLE",13
+"APPLE",11
+"APPLE",15
+"PEAR",12
+"PEAR",10
+"PEAR",18
+--- 6 rows returned ---
+9. Wrong argument counts are parse errors
+[not run] SELECT IF(QTY>2,1) FROM SALES;
+[not run] SELECT IF(QTY>2,1,2,3) FROM SALES;
+10. A condition starting with '(' is rejected
+[not run] SELECT IF((QTY+1)>2,1,0) FROM SALES;
+IF REGRESSION 1 - TRUE FALSE NULL
+EXPECT 10 20 20
+*T1,1,1
+T,F,N
+10,20,20
+--- 1 rows returned ---
+IF REGRESSION 2 - NULL BRANCHES
+EXPECT NULL 20
+*T1,1
+A,B
+,20
+--- 1 rows returned ---
+IF REGRESSION 3 - NUMERIC CONDITIONS
+EXPECT 10 10 20
+*T1,1,1
+A,B,C
+10,10,20
+--- 1 rows returned ---
+IF REGRESSION 4 - MIXED NUMERIC TYPES
+EXPECT 10 2.5
+*T2,2
+A,B
+10,2.5
+--- 1 rows returned ---
+IF REGRESSION 5 - STRING WIDTHS
+EXPECT A LONGER LONGER LONGER LONGER
+*T1,3-6
+ID,TXT
+1,"A"
+2,"LONGER"
+3,"LONGER"
+4,"LONGER"
+5,"LONGER"
+--- 5 rows returned ---
+IF REGRESSION 6 - COMPOUND CONDITIONS
+EXPECT 10 20
+*T1,1
+A,B
+10,20
+--- 1 rows returned ---
+IF REGRESSION 7 - ARITHMETIC
+EXPECT 20 25
+*T1,1
+A,B
+20,25
+--- 1 rows returned ---
+IF REGRESSION 8 - NESTED IF
+EXPECT MED HIGH LOW LOW LOW
+*T1,3-4
+ID,CLASS
+1,"MED"
+2,"HIGH"
+3,"LOW"
+4,"LOW"
+5,"LOW"
+--- 5 rows returned ---
+IF REGRESSION 9 - CONDITIONAL COUNT
+EXPECT 2
+*T2
+N
+2
+--- 1 rows returned ---
+IF REGRESSION 10 - CONDITIONAL AVERAGE
+EXPECT 75.25
+*T2
+MEAN
+75.25
+--- 1 rows returned ---
+IF REGRESSION 11 - PIVOT
+EXPECT 150.5 200.25
+*T2,2
+OP,SH
+150.5,200.25
+--- 1 rows returned ---
+IF REGRESSION 12 - MATERIALIZATION
+EXPECT STRIDE 17, TXT CHAR size 7, NUM REAL size 6
+--- 5 rows inserted ---
+*T1,3-6,2
+ID,TXT,NUM
+1,"A",10
+2,"LONGER",2.5
+3,"LONGER",2.5
+4,"LONGER",2.5
+5,"LONGER",2.5
+--- 5 rows returned ---
+TABLE: IFRESULT
+  VER:1  COLS: 3  STRIDE: 17
+  NULLB:1  ROWS: 5
+  NEXT_ID:0
+  #  NAME        TYPE    SZ  OFS
+  1  ID         INT   2  2
+  2  TXT        CHAR  7  4
+  3  NUM        REAL  6  11
+IF REGRESSION 13 - IF IN WHERE
+EXPECT 1 3
+*T1
+ID
+1
+3
+--- 2 rows returned ---
+IF REGRESSION 14 - OR AND NOT
+EXPECT 10 20
+*T1,1
+IF(1=2OR2=,IF(NOT1=1,
+10,20
+--- 1 rows returned ---
+IF REGRESSION 15 - STRING FUNCTIONS
+EXPECT open SHIPPED OPEN CANCELLED NULL
+*T3-10
+TXT
+"open"
+"SHIPPED"
+"OPEN"
+"CANCELLED"
+
+--- 5 rows returned ---
+IF REGRESSION 16 - DIVISION BY ZERO
+EXPECT 42 42
+*T1,1
+A,B
+42,42
+--- 1 rows returned ---
+IF REGRESSION 17 - GROUPED AGGREGATION
+EXPECT NULL 0 / CANCELLED 0 / OPEN 1 / SHIPPED 1
+*T3-10,2
+STATUS,N
+,0
+"CANCELLED",0
+"OPEN",1
+"SHIPPED",1
+--- 4 rows returned ---
+IF REGRESSION 18 - CHAR CONDITIONS
+EXPECT 20 20
+*T1,1
+A,B
+20,20
+--- 1 rows returned ---
+TESTIF done
+TESTIMP: .IMPORT file.csv table
+1. CR LF file with a header line and a blank line: expect 5 ROWS IMPORTED
+--- 5 rows imported ---
+IDs 1 2 3 10 11. APPLE 5 1.5 / BIG, RED -7 -3.25 / SAY "HI" NULL 200 /
+NULL 32767 NULL / (empty name) -32768 0.5
+*T1,3-10,1,2
+ID,NAME,QTY,PRICE
+1,"APPLE",5,1.5
+2,"BIG, RED",-7,-3.25
+3,"SAY ""HI""",,200
+10,,32767,
+11,"",-32768,0.5
+--- 5 rows returned ---
+2. ATASCII EOL file, spaces around fields: expect 2 ROWS IMPORTED
+--- 2 rows imported ---
+IDs 12 and 13: PEAR 3 0.75, then A VERY LON (cut to 10) 1 1
+*T1,3-10,1,2
+ID,NAME,QTY,PRICE
+12,"PEAR",3,0.75
+13,"A VERY LON",1,1
+--- 2 rows returned ---
+3. Errors, nothing imported by any of them:
+LINE 2: NOT ENOUGH COLUMNS
+LINE 2: NOT ENOUGH COLUMNS
+NOTHING IMPORTED
+LINE 1: TOO MANY COLUMNS
+LINE 1: TOO MANY COLUMNS
+NOTHING IMPORTED
+LINE 2: TYPE MISMATCH IN QTY (TWO)
+LINE 2: TYPE MISMATCH IN QTY
+NOTHING IMPORTED
+LINE 2: TYPE MISMATCH IN QTY (40000, LF line ends)
+LINE 2: TYPE MISMATCH IN QTY
+NOTHING IMPORTED
+FILE NOT FOUND twice (no CSV, no table), then MISSING ARGUMENT
+FILE NOT FOUND
+FILE NOT FOUND
+MISSING ARGUMENT
+4. Still 7 rows, and the schema says ROWS: 7
+*T1
+COUNT(*)
+7
+--- 1 rows returned ---
+TABLE: IMP
+  VER:1  COLS: 4  STRIDE: 23
+  NULLB:1  ROWS: 7
+  NEXT_ID:13
+  #  NAME        TYPE    SZ  OFS
+  1  ID         INT*  2  2
+  2  NAME       CHAR  11  4
+  3  QTY        INT   2  15
+  4  PRICE      REAL  6  17
+5. Round trip: export as CSV, import into IMP2: expect 7 ROWS IMPORTED
+--- 7 rows returned ---
+FILE NOT FOUND
+Same rows as IMP (the header line was skipped)
+*T1,3-10,1,2
+ID,NAME,QTY,PRICE
+--- 0 rows returned ---
+6. AUTO keeps counting after imported IDs: expect ID 14
+*T1,3-10
+ID,NAME
+1,"NEXT"
+--- 1 rows returned ---
+TESTIMP done
+TESTIS: INSERT ... SELECT and CREATE TABLE ... AS SELECT
+1. CREATE AS SELECT: expect 3 rows inserted, then the same rows in COPY
+--- 3 rows inserted ---
+TABLE: COPY
+  VER:1  COLS: 2  STRIDE: 19
+  NULLB:1  ROWS: 3
+  NEXT_ID:0
+  #  NAME        TYPE    SZ  OFS
+  1  NAME       CHAR  11  2
+  2  AGE        REAL  6  13
+*T3-10,2
+NAME,AGE
+"ANN",30
+"BOB",17.5
+"CAL",42
+--- 3 rows returned ---
+2. INSERT SELECT with AUTO: NULL numbers the rows (IDs 1 and 2), AGE stays NULL
+--- 2 rows inserted ---
+*T1,3-6,2
+ID,WHO,AGE
+1,"ANN",
+2,"CAL",
+--- 2 rows returned ---
+3. AUTO given a value: stored, NEXT_ID raised (next NULL gets 101)
+--- 1 rows inserted ---
+*T1,3-6,2
+ID,WHO,AGE
+1,"ANN",
+2,"CAL",
+100,"BOB",17.5
+101,"ZED",1
+--- 4 rows returned ---
+4. Join + aggregates in the SELECT: expect 1 row (3 people, avg 29.83)
+--- 1 rows inserted ---
+*T1,2
+N,AVGAGE
+3,29.83333333
+--- 1 rows returned ---
+5. Errors, in order: TABLE EXISTS, WRONG VALUE COUNT, TYPE MISMATCH,
+DUPLICATE COLUMN, TABLE NOT FOUND
+[not run] CREATE TABLE COPY AS SELECT NAME FROM SRC;
+[not run] INSERT INTO STATS SELECT NAME FROM SRC;
+[not run] INSERT INTO STATS SELECT ID, NAME, AGE FROM SRC;
+[not run] CREATE TABLE BAD AS SELECT S.NAME, C.NAME FROM SRC S JOIN COPY C ON S.NAME = C.NAME;
+[not run] INSERT INTO NOSUCH SELECT NAME FROM SRC;
+TESTIS done
+TESTJOIN: INNER and LEFT JOIN
+1. Every movie; TRON appears once with NULL CAST cols (5 rows)
+*T3-12,3-8,3-10
+TITLE,FNAME,ROLE
+"ALIENS","ELLEN","HERO"
+"ALIENS","NEWT","SURVIVOR"
+"BLADERUNNER","RICK","HUNTER"
+"BLADERUNNER","ROY","REPLICANT"
+"TRON",,
+--- 5 rows returned ---
+2. Movies with no cast: exactly TRON (1 row)
+*T3-12,3-10
+TITLE,STUDIO
+"TRON","DISNEY"
+--- 1 rows returned ---
+3. INNER JOIN: TRON disappears (test 1 rows minus one = 4 rows)
+*T3-12,3-8
+TITLE,FNAME
+"ALIENS","ELLEN"
+"ALIENS","NEWT"
+"BLADERUNNER","RICK"
+"BLADERUNNER","ROY"
+--- 4 rows returned ---
+4. WHERE after LEFT JOIN: TRON drops out (C.LEAD is NULL -> 3 rows)
+*T3-12,3-8
+TITLE,FNAME
+"ALIENS","ELLEN"
+"BLADERUNNER","RICK"
+"BLADERUNNER","ROY"
+--- 3 rows returned ---
+5. Other direction: every cast member (NULL studio for MAX -> 5 rows)
+*T3-8,3-10,3-10
+FNAME,LNAME,STUDIO
+"ELLEN","RIPLEY","FOX"
+"NEWT","JORDEN","FOX"
+"RICK","DECKARD","WARNER"
+"ROY","BATTY","WARNER"
+"MAX","HEADROOM",
+--- 5 rows returned ---
+TESTJOIN done
+TESTLEFT: LEFT JOIN
+1. SELECT * keeps every squad: SQUADS cols then PILOTS cols
+(all NULL for empty PHANTOM squad -> 4 rows)
+*T1,3-10,3-10,1,1,3-10,3-8
+ID,NAME,BASE,ID,SQID,CALLSIGN,SHIP
+1,"ROGUE","HOTH",1,1,"LUKE","X-WING"
+1,"ROGUE","HOTH",2,1,"WEDGE","X-WING"
+2,"GOLD","YAVIN",3,2,"LANDO","FALCON"
+3,"PHANTOM","ENDOR",,,,
+--- 4 rows returned ---
+2. Only SQUADS columns via S.*, same row count as test 1 (4 rows)
+*T1,3-10,3-10
+ID,NAME,BASE
+1,"ROGUE","HOTH"
+1,"ROGUE","HOTH"
+2,"GOLD","YAVIN"
+3,"PHANTOM","ENDOR"
+--- 4 rows returned ---
+3. Anti-join on CHAR col: exactly the empty squad (PHANTOM)
+*T3-10
+NAME
+"PHANTOM"
+--- 1 rows returned ---
+4. Opposite of test 3: squads with pilots, once per pilot (3 rows)
+*T3-10,3-10
+NAME,CALLSIGN
+"ROGUE","LUKE"
+"ROGUE","WEDGE"
+"GOLD","LANDO"
+--- 3 rows returned ---
+TESTLEFT done
+TESTLIM: SELECT ... LIMIT n
+1. LIMIT 3: ANN BOB CAL, 3 rows returned
+*T1,3-8
+ID,NAME
+1,"ANN"
+2,"BOB"
+3,"CAL"
+--- 3 rows returned ---
+2. ORDER BY ID DESC LIMIT 2: EVE DEE, 2 rows returned
+*T1,3-8
+ID,NAME
+5,"EVE"
+4,"DEE"
+--- 2 rows returned ---
+3. LIMIT 0: header only, 0 rows returned
+*T3-8
+NAME
+--- 0 rows returned ---
+4. LIMIT 10 on 5 rows: all 5
+*T3-8
+NAME
+"ANN"
+"BOB"
+"CAL"
+"DEE"
+"EVE"
+--- 5 rows returned ---
+5. WHERE + LIMIT: BOB only (first of G=2), 1 rows returned
+*T3-8
+NAME
+"BOB"
+--- 1 rows returned ---
+6. GROUP BY + ORDER BY + LIMIT: G 1 and 2 with 2 each, 2 rows
+*T1,1
+G,N
+1,2
+2,2
+--- 2 rows returned ---
+7. INSERT ... SELECT LIMIT 2: 2 rows inserted, then ANN BOB
+--- 2 rows inserted ---
+*T3-8
+NAME
+"ANN"
+"BOB"
+--- 2 rows returned ---
+8. LIMIT before INTO OUTFILE: LIMTEST.TXT holds ANN BOB CAL
+--- 3 rows returned ---
+9. LIMIT 2.5 must give a syntax error
+[not run] SELECT NAME FROM LT LIMIT 2.5;
+TESTLIM done
+TESTORD: ORDER BY (Sci-Fi Books)
+1. REAL key, ascending (NULL first: SOLARIS, HEINLEIN, I ROBOT, FOUNDATION, DUNE)
+*T3-10,3-12,2
+AUTHOR,TITLE,RATING
+"LEM","SOLARIS",
+"HEINLEIN","STRANGER",8.2
+"ASIMOV","I ROBOT",8.9
+"ASIMOV","FOUNDATION",9.4
+"HERBERT","DUNE",9.8
+--- 5 rows returned ---
+2. Same, descending (NULL last: DUNE, FOUNDATION, I ROBOT, HEINLEIN, SOLARIS)
+*T3-10,3-12,2
+AUTHOR,TITLE,RATING
+"HERBERT","DUNE",9.8
+"ASIMOV","FOUNDATION",9.4
+"ASIMOV","I ROBOT",8.9
+"HEINLEIN","STRANGER",8.2
+"LEM","SOLARIS",
+--- 5 rows returned ---
+3. Two CHAR keys: AUTHOR, then TITLE (FOUNDATION before I ROBOT)
+*T3-10,3-12
+AUTHOR,TITLE
+"ASIMOV","FOUNDATION"
+"ASIMOV","I ROBOT"
+"HEINLEIN","STRANGER"
+"HERBERT","DUNE"
+"LEM","SOLARIS"
+--- 5 rows returned ---
+4. By an expression alias, descending (DBL)
+*T3-12,2
+TITLE,DBL
+"DUNE",19.6
+"FOUNDATION",18.8
+"I ROBOT",17.8
+"STRANGER",16.4
+"SOLARIS",
+--- 5 rows returned ---
+5. By position (3 = RATING)
+*T3-10,3-12,2
+AUTHOR,TITLE,RATING
+"LEM","SOLARIS",
+"HEINLEIN","STRANGER",8.2
+"ASIMOV","I ROBOT",8.9
+"ASIMOV","FOUNDATION",9.4
+"HERBERT","DUNE",9.8
+--- 5 rows returned ---
+6. SELECT * by INT then REAL DESC, written to INTREAL.TXT
+--- 5 rows returned ---
+7. RATING is not in the select list: expect COLUMN NOT FOUND
+[not run] SELECT TITLE FROM BOOKS ORDER BY RATING;
+TESTORD done
+TESTRGHT: RIGHT JOIN
+1. SELECT * RIGHT JOIN: HEROES cols first, NULLs for DARKHORSE
+*T1,1,3-10,1,3-10,3-10
+ID,PUBID,FNAME,ID,PUB,CITY
+1,1,"SPIDERMAN",1,"MARVEL","NEW YORK"
+2,1,"WOLVERINE",1,"MARVEL","NEW YORK"
+3,2,"BATMAN",2,"DC","BURBANK"
+,,,3,"DARKHORSE","MILWAUKIE"
+--- 4 rows returned ---
+2. Every publisher; DARKHORSE has NULL FNAME (4 rows)
+*T3-10,3-10
+PUB,FNAME
+"MARVEL","SPIDERMAN"
+"MARVEL","WOLVERINE"
+"DC","BATMAN"
+"DARKHORSE",
+--- 4 rows returned ---
+3. Anti-join: exactly the empty publisher (DARKHORSE)
+*T3-10
+PUB
+"DARKHORSE"
+--- 1 rows returned ---
+4. RIGHT JOIN toward HEROES: every hero (HELLBOY has NULL CITY)
+*T3-10,3-10
+FNAME,CITY
+"SPIDERMAN","NEW YORK"
+"WOLVERINE","NEW YORK"
+"BATMAN","BURBANK"
+"HELLBOY",
+--- 4 rows returned ---
+TESTRGHT done
+TESTRWHR: REAL values in WHERE
+1. REAL col vs INT literal: PRICE > 18 (expect 3 rows)
+*T3-10,2
+PART,PRICE
+"SIO2SD",45.5
+"1541DRIVE",40
+"MODEM",29.95
+--- 3 rows returned ---
+2. Same as 1, with REAL literal: PRICE > 18.0
+*T3-10,2
+PART,PRICE
+"SIO2SD",45.5
+"1541DRIVE",40
+"MODEM",29.95
+--- 3 rows returned ---
+3. Fractional literal: PRICE < 12.5 (expect JOYSTICK)
+*T3-10,2
+PART,PRICE
+"JOYSTICK",12
+--- 1 rows returned ---
+4. Equality across types: PRICE = 40 (expect 1541DRIVE)
+*T3-10,2
+PART,PRICE
+"1541DRIVE",40
+--- 1 rows returned ---
+5. Arithmetic gives REAL: PRICE * 2 > 36 (same as 1)
+*T3-10,2
+PART,PRICE
+"SIO2SD",45.5
+"1541DRIVE",40
+"MODEM",29.95
+--- 3 rows returned ---
+6. Unary minus on REAL: -PRICE < -18 (same as 1)
+*T3-10,2
+PART,PRICE
+"SIO2SD",45.5
+"1541DRIVE",40
+"MODEM",29.95
+--- 3 rows returned ---
+7. Addons with no price recorded (expect PROTOTYPE)
+*T3-10
+PART
+"PROTOTYPE"
+--- 1 rows returned ---
+8. INT / INT stays INT (7/2 = 3): every row (5 rows)
+*T3-10
+PART
+"SIO2SD"
+"JOYSTICK"
+"1541DRIVE"
+"PROTOTYPE"
+"MODEM"
+--- 5 rows returned ---
+9. A REAL makes it REAL (7.0/2 = 3.5): every row (5 rows)
+*T3-10
+PART
+"SIO2SD"
+"JOYSTICK"
+"1541DRIVE"
+"PROTOTYPE"
+"MODEM"
+--- 5 rows returned ---
+10. REAL in join WHERE: addons >= 18 with system (2 rows)
+*T3-10,3-10,2
+MODEL,PART,PRICE
+"ATARI 800","SIO2SD",45.5
+"C64","1541DRIVE",40
+--- 2 rows returned ---
+TESTRWHR done
+TESTSCR: meta-commands in a script
+1. Expect a table list next (includes PROBES)
+TABLES:
+  BIGCITY SCH 001›
+  COUNTRY SCH 001›
+  FAMILY  SCH 001›
+  MEMBERS SCH 001›
+  PROBES  SCH 001›
+  SMCITY  SCH 001›
+999 FREE SECTORS›
+2. Expect the PROBES schema next
+TABLE: PROBES
+  VER:1  COLS: 4  STRIDE: 19
+  NULLB:1  ROWS: 3
+  NEXT_ID:3
+  #  NAME        TYPE    SZ  OFS
+  1  ID         INT*  2  2
+  2  NAME       CHAR  11  4
+  3  YEAR       INT   2  15
+  4  ACTIVE     CHAR  2  17
+3. Expect 1 rows returned (count = 3)
+*T1
+COUNT(*)
+3
+--- 1 rows returned ---
+4. Semicolons are plain text in a meta line; this is still one line
+5. A nested .LOAD must fail (NO NESTED .LOAD) and stop the script
+[not run] .LOAD TESTLEFT.SQL
+FAIL: this line should never print
+Runs a bunch of select statements
+1. SELECT * FROM BANDS (7 rows)
+*T1,3-10,3-10
+ID,BAND,GENRE
+1,"DEVO","NEW WAVE"
+2,"RUSH","PROG ROCK"
+3,"BLONDIE","POP ROCK"
+4,"KRAFTWERK","ELECTRO"
+5,"NEW ORDER","SYNTHPOP"
+6,"THE CURE","POSTPUNK"
+7,"ERASURE","SYNTHPOP"
+--- 7 rows returned ---
+2. Qualified wildcard B.* (7 rows)
+*T1,3-10,3-10
+ID,BAND,GENRE
+1,"DEVO","NEW WAVE"
+2,"RUSH","PROG ROCK"
+3,"BLONDIE","POP ROCK"
+4,"KRAFTWERK","ELECTRO"
+5,"NEW ORDER","SYNTHPOP"
+6,"THE CURE","POSTPUNK"
+7,"ERASURE","SYNTHPOP"
+--- 7 rows returned ---
+3. Column projection ID, GENRE
+*T1,3-10
+ID,GENRE
+1,"NEW WAVE"
+2,"PROG ROCK"
+3,"POP ROCK"
+4,"ELECTRO"
+5,"SYNTHPOP"
+6,"POSTPUNK"
+7,"SYNTHPOP"
+--- 7 rows returned ---
+4. Qualified column B.ID
+*T1
+ID
+1
+2
+3
+4
+5
+6
+7
+--- 7 rows returned ---
+5. WHERE ID > 5 (THE CURE, ERASURE)
+*T1,3-10,3-10
+ID,BAND,GENRE
+6,"THE CURE","POSTPUNK"
+7,"ERASURE","SYNTHPOP"
+--- 2 rows returned ---
+6. Range AND: ID < 3 AND ID > 1 (RUSH)
+*T1,3-10,3-10
+ID,BAND,GENRE
+2,"RUSH","PROG ROCK"
+--- 1 rows returned ---
+7. WHERE ID IS NULL (expect 0 rows)
+*T1,3-10,3-10
+ID,BAND,GENRE
+--- 0 rows returned ---
+8. WHERE LNAME IS NULL (STING, PRINCE)
+*T1,3-8,3-10
+ID,FNAME,LNAME
+1,"STING",
+2,"PRINCE",
+--- 2 rows returned ---
+9. WHERE LNAME LIKE 'SI%' (SIMON)
+*T1,3-8,3-10
+ID,FNAME,LNAME
+4,"PAUL","SIMON"
+--- 1 rows returned ---
+TESTSEL Done
+TESTSTR: TRIM and INSTR
+1. TRIM left / right / both, by row:
+1 [HI*] [**HI] [HI]
+2 [Hi  ] [  Hi] [Hi]
+3 [] [] []           (all trimmed)
+4 [] [] []           (empty s)
+5 NULL NULL NULL
+6 [ABAB] [ABAB] [ABAB] (empty c trims nothing)
+*T1,3-14,3-14,3-14
+ID,L,R,B
+1,"[HI*]","[**HI]","[HI]"
+2,"[Hi  ]","[  Hi]","[Hi]"
+3,"[]","[]","[]"
+4,"[]","[]","[]"
+5,,,
+6,"[ABAB]","[ABAB]","[ABAB]"
+--- 6 rows returned ---
+2. Mode bits: 0 = unchanged, 5 = left only; only c's first char counts
+[**A**] [A**] [A]
+*T3-7,3-7,3-7
+M0,M5,MC
+"[**A**]","[A**]","[A]"
+--- 1 rows returned ---
+3. TRIM in WHERE: 1, then 2
+*T1
+ID
+1
+--- 1 rows returned ---
+*T1
+ID
+2
+--- 1 rows returned ---
+4. TRIM in UPDATE: [HI]
+--- 1 rows updated ---
+*T3-14
+S
+"[HI]"
+--- 1 rows returned ---
+5. INSTR(S,F), rows 1-7: 3 4 0 1 0 NULL 0
+(not found, empty f = 1, f longer than s, NULL s, case-sensitive)
+*T1,1
+ID,P
+1,3
+2,4
+3,0
+4,1
+5,0
+6,
+7,0
+--- 7 rows returned ---
+6. INSTR(S,F,4), rows 1-7: 4 4 0 4 0 NULL 0
+*T1,1
+ID,P4
+1,4
+2,4
+3,0
+4,4
+5,0
+6,
+7,0
+--- 7 rows returned ---
+7. Start edge cases on HELLO: 3 3 0, then 6 0 0
+(start 0 and -2 count as 1; L from 5: 0; empty f at 6 = LEN+1: 6;
+empty f at 7: 0; start 300: 0)
+*T1,1,1
+A,B,C
+3,3,0
+--- 1 rows returned ---
+*T1,1,1
+D,E,G
+6,0,0
+--- 1 rows returned ---
+8. INSTR in WHERE: rows 1 2 3 4
+*T1
+ID
+1
+2
+3
+4
+--- 4 rows returned ---
+9. Combined: [LLO] 2 NULL
+*T3-14,1,1
+T,N,X
+"[LLO]",2,
+--- 1 rows returned ---
+10. Errors (syntax errors: wrong argument count; LENGTH is gone)
+[not run] SELECT TRIM(1,'X') FROM IT;
+[not run] SELECT INSTR('A') FROM IT;
+[not run] SELECT LENGTH(S) FROM IT;
+TESTSTR done
+TESTUPD: UPDATE on scratch table UTEST
+1. Expect 3 rows
+*T1,3-10,1,2
+ID,NAME,QTY,PRICE
+1,"APPLE",5,1.5
+2,"BANANA",10,0.25
+3,"CHERRY",0,4
+--- 3 rows returned ---
+2. Expect 1 rows updated, BANANA QTY 12
+--- 1 rows updated ---
+*T3-10,1
+NAME,QTY
+"APPLE",5
+"BANANA",12
+"CHERRY",0
+--- 3 rows returned ---
+3. Expect 3 rows updated, every PRICE doubled (INT 2 promoted to REAL)
+--- 3 rows updated ---
+*T3-10,2
+NAME,PRICE
+"APPLE",3
+"BANANA",0.5
+"CHERRY",8
+--- 3 rows returned ---
+4. Expect 1 rows updated, CHERRY renamed KIWI and QTY NULL
+--- 1 rows updated ---
+*T1,3-10,1,2
+ID,NAME,QTY,PRICE
+1,"APPLE",5,3
+2,"BANANA",12,0.5
+3,"KIWI",,8
+--- 3 rows returned ---
+5. Expect 0 rows updated
+--- 0 rows updated ---
+6. Expect TYPE MISMATCH (CHAR into INT)
+[not run] UPDATE UTEST SET QTY = 'TEN';
+7. Expect COLUMN NOT FOUND
+[not run] UPDATE UTEST SET COLOR = 1;
+TESTUPD done
+TESTUPJ: UPDATE ... FROM (join update)
+1. Expect 2 rows updated: orders 1 and 3 SHIPPED, TOTAL 10 each
+--- 2 rows updated ---
+*T1,1,1,3-8,2
+ID,PRODID,QTY,STATUS,TOTAL
+1,1,4,"SHIPPED",10
+2,2,1,"NEW",0
+3,3,8,"SHIPPED",10
+4,9,2,"NEW",0
+--- 4 rows returned ---
+2. Expect 3 rows updated (order 4 has no product): QTY 5, 2, 9, 2
+--- 3 rows updated ---
+*T1,1
+ID,QTY
+1,5
+2,2
+3,9
+4,2
+--- 4 rows returned ---
+3. Expect COLUMN NOT FOUND (PRICE belongs to PROD, only ORD is updated)
+[not run] UPDATE ORD O SET PRICE = 1 FROM PROD P ON O.PRODID = P.PID;
+4. Expect NO SELF-JOIN UPDATE (same table twice, even with aliases)
+[not run] UPDATE ORD A SET QTY = B.QTY FROM ORD B ON A.ID = B.ID;
+TESTUPJ done
+TESTVAC: .VACUUM on scratch table VTEST
+1. Expect 2 rows deleted
+--- 2 rows deleted ---
+2. Expect ROWS: 5 (deleted rows still counted)
+TABLE: VTEST
+  VER:1  COLS: 2  STRIDE: 15
+  NULLB:1  ROWS: 5
+  NEXT_ID:5
+  #  NAME        TYPE    SZ  OFS
+  1  ID         INT*  2  2
+  2  NAME       CHAR  11  4
+3. Expect 3 ROWS KEPT, 2 REMOVED
+--- 3 rows kept, 2 removed ---
+4. Expect ROWS: 3
+TABLE: VTEST
+  VER:1  COLS: 2  STRIDE: 15
+  NULLB:1  ROWS: 3
+  NEXT_ID:5
+  #  NAME        TYPE    SZ  OFS
+  1  ID         INT*  2  2
+  2  NAME       CHAR  11  4
+5. Expect A C E F, the new row gets ID 6
+*T1,3-10
+ID,NAME
+1,"A"
+3,"C"
+5,"E"
+6,"F"
+--- 4 rows returned ---
+6. Expect 4 ROWS KEPT, 0 REMOVED (nothing to do)
+--- 4 rows kept, 0 removed ---
+TESTVAC done
+TESTWIDE: table width limits
+1. Schema: 15 columns, ID .. LASTCOLUMN CHAR(10), ROWS: 3
+TABLE: W15
+  VER:1  COLS: 15  STRIDE: 49
+  NULLB:2  ROWS: 3
+  NEXT_ID:3
+  #  NAME        TYPE    SZ  OFS
+  1  ID         INT*  2  3
+  2  A2         INT   2  5
+  3  A3         INT   2  7
+  4  A4         INT   2  9
+  5  A5         INT   2  11
+  6  A6         INT   2  13
+  7  A7         INT   2  15
+  8  A8         INT   2  17
+  9  R9         REAL  6  19
+  10  A10        INT   2  25
+  11  A11        INT   2  27
+  12  A12        INT   2  29
+  13  A13        INT   2  31
+  14  C14        CHAR  5  33
+  15  LASTCOLUMN CHAR  11  38
+2. SELECT *: 3 rows of 15 columns (too wide to pad)
+1: 2..8, 9.5, 10..13, D14, LASTVALUE1
+2: R9 A10 A12 C14 NULL, ROW2
+3: all NULL except A13 = 99, NAMED
+*T1,1,1,1,1,1,1,1,2,1,1,1,1,3-4,3-10
+ID,A2,A3,A4,A5,A6,A7,A8,R9,A10,A11,A12,A13,C14,LASTCOLUMN
+1,2,3,4,5,6,7,8,9.5,10,11,12,13,"D14","LASTVALUE1"
+2,2,3,4,5,6,7,8,,,11,,13,,"ROW2"
+3,,,,,,,,,,,,99,,"NAMED"
+--- 3 rows returned ---
+3. Columns past bitmap byte 1 (9-15):
+1 9.5 10 12 13 D14 LASTVALUE1
+2 NULL NULL NULL 13 NULL ROW2
+3 NULL NULL NULL 99 NULL NAMED
+*T1,2,1,1,1,3-4,3-10
+ID,R9,A10,A12,A13,C14,LASTCOLUMN
+1,9.5,10,12,13,"D14","LASTVALUE1"
+2,,,,13,,"ROW2"
+3,,,,99,,"NAMED"
+--- 3 rows returned ---
+4. WHERE on late columns: 2 3 / 3 / 1 3
+*T1
+ID
+2
+3
+--- 2 rows returned ---
+*T1
+ID
+3
+--- 1 rows returned ---
+*T1
+ID
+1
+3
+--- 2 rows returned ---
+5. UPDATE two late columns: 1 updated, then 2 11 120 13 UPDATED
+--- 1 rows updated ---
+*T1,1,1,1,3-10
+ID,A11,A12,A13,LASTCOLUMN
+2,11,120,13,"UPDATED"
+--- 1 rows returned ---
+6. ORDER BY the last column: 1 LASTVALUE1, 3 NAMED, 2 UPDATED
+*T1,3-10
+ID,LASTCOLUMN
+1,"LASTVALUE1"
+3,"NAMED"
+2,"UPDATED"
+--- 3 rows returned ---
+7. Whole rows sorted: IDs 2, 3, 1
+*T1,1,1,1,1,1,1,1,2,1,1,1,1,3-4,3-10
+ID,A2,A3,A4,A5,A6,A7,A8,R9,A10,A11,A12,A13,C14,LASTCOLUMN
+2,2,3,4,5,6,7,8,,,11,120,13,,"UPDATED"
+3,,,,,,,,,,,,99,,"NAMED"
+1,2,3,4,5,6,7,8,9.5,10,11,12,13,"D14","LASTVALUE1"
+--- 3 rows returned ---
+8. Aggregates on late columns: 3 1 1 UPDATED
+*T1,1,1,3-10
+COUNT(*),COUNT(R9),COUNT(C14),MAX(LASTCO
+3,1,1,"UPDATED"
+--- 1 rows returned ---
+9. Self-join, 30 columns: 3 rows (1 1, 2 2, 3 3 + names)
+*T1,1,3-10
+ID,ID,LASTCOLUMN
+1,1,"LASTVALUE1"
+2,2,"UPDATED"
+3,3,"NAMED"
+--- 3 rows returned ---
+10. SELECT * of the join: 3 rows of 30 columns
+*T1,1,1,1,1,1,1,1,2,1,1,1,1,3-4,3-10,1,1,1,1,1,1,1,1,2,1,1,1,1,3-4,3-10
+ID,A2,A3,A4,A5,A6,A7,A8,R9,A10,A11,A12,A13,C14,LASTCOLUMN,ID,A2,A3,A4,A5,A6,A7,A8,R9,A10,A11,A12,A13,C14,LASTCOLUMN
+1,2,3,4,5,6,7,8,9.5,10,11,12,13,"D14","LASTVALUE1",1,2,3,4,5,6,7,8,9.5,10,11,12,13,"D14","LASTVALUE1"
+2,2,3,4,5,6,7,8,,,11,120,13,,"UPDATED",2,2,3,4,5,6,7,8,,,11,120,13,,"UPDATED"
+3,,,,,,,,,,,,99,,"NAMED",3,,,,,,,,,,,,99,,"NAMED"
+--- 3 rows returned ---
+11. DELETE + VACUUM: 1 deleted, 2 kept, then 2
+--- 1 rows deleted ---
+--- 2 rows kept, 1 removed ---
+*T1
+COUNT(*)
+2
+--- 1 rows returned ---
+12. CREATE AS SELECT * keeps 15 columns: same 2 rows as W15
+--- 2 rows inserted ---
+*T1,1,1,1,1,1,1,1,2,1,1,1,1,3-4,3-10
+ID,A2,A3,A4,A5,A6,A7,A8,R9,A10,A11,A12,A13,C14,LASTCOLUMN
+1,2,3,4,5,6,7,8,9.5,10,11,12,13,"D14","LASTVALUE1"
+2,2,3,4,5,6,7,8,,,11,120,13,,"UPDATED"
+--- 2 rows returned ---
+13. 10-character name: header ABCDEFGHIJ SHORT, row 1 2
+*T1,1
+ABCDEFGHIJ,SHORT
+1,2
+--- 1 rows returned ---
+14. Long alias: header cut to 10 = ZYXWVUTSRQ, value 4
+*T1
+ZYXWVUTSRQ
+4
+--- 1 rows returned ---
+15. Expression header stops at the first space: SHORT, value 4
+*T1
+SHORT+SHOR
+4
+--- 1 rows returned ---
+16. CHAR(250) (row 253 bytes): built by doubling 125 chars
+1 updated; then 250 01234 ABCDE01234 ABCDE
+--- 1 rows updated ---
+*T1,3-5,3-10,3-5
+LEN(C),SUBSTR(C,1,SUBSTR(C,1,SUBSTR(C,2
+250,"01234","ABCDE01234","ABCDE"
+--- 1 rows returned ---
+17. Too long for the column is cut: 1 updated, then 250 ABCDE
+--- 1 rows updated ---
+*T1,3-5
+LEN(C),SUBSTR(C,2
+250,"ABCDE"
+--- 1 rows returned ---
+18. The 250-character row on screen (wraps over ~7 lines)
+*T3-250
+C
+"012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789ABCDE012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789ABCDE"
+--- 1 rows returned ---
+19. Same into WIDEOUT.TXT: header C, then 250 characters
+--- 1 rows returned ---
+20. 7 rows by first letter: F E D C B A (length 1), 0 (250)
+*T3-1,1
+F,LEN(C)
+"F",1
+"E",1
+"D",1
+"C",1
+"B",1
+"A",1
+"0",250
+--- 7 rows returned ---
+21. Whole 254-byte rows, 4 per batch (merge pass): F E D C B A, then the long one
+*T3-250
+C
+"F"
+"E"
+"D"
+"C"
+"B"
+"A"
+"012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789ABCDE012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789ABCDE"
+--- 7 rows returned ---
+TESTWIDE done
+TESTWMAX: exact width edges
+1. Widest row, CHAR(251) = 254 bytes: accepted, no message
+2. One byte more: each gives ROW TOO WIDE
+[not run] CREATE TABLE WX (C CHAR(252));
+[not run] CREATE TABLE WX (C CHAR(253));
+[not run] CREATE TABLE WX (ID INT, C CHAR(250));
+[not run] CREATE TABLE WX (C CHAR(255));
+3. CHAR(256) wraps to CHAR(0) (known, accepted): schema shows it
+TABLE: WX
+  VER:1  COLS: 1  STRIDE: 3
+  NULLB:1  ROWS: 0
+  NEXT_ID:0
+  #  NAME        TYPE    SZ  OFS
+  1  C          CHAR  1  2
+4. Fill all 251 characters (the second doubling is cut):
+1 updated twice, then 251 ABCDE XYZ
+--- 1 rows updated ---
+--- 1 rows updated ---
+*T1,3-5,3-3
+LEN(C),SUBSTR(C,1,SUBSTR(C,2
+251,"ABCDE","XYZ"
+--- 1 rows returned ---
+5. A string can''t pass 255 characters: 255
+*T1
+LEN(C||C)
+255
+--- 1 rows returned ---
+6. The 254-byte row (255-byte result rows): 251 chars, twice
+*T3-251
+C
+"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+--- 1 rows returned ---
+*T3-251
+C
+"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+--- 1 rows returned ---
+7. Result rows past 255 bytes: each gives ROW TOO WIDE
+[not run] SELECT C, LEN(C) FROM WM;
+[not run] SELECT C || 'X' FROM WM;
+8. 15 columns: 1 15, 15 columns in the schema
+*T1,1
+A1,A15
+1,15
+--- 1 rows returned ---
+TABLE: WA
+  VER:1  COLS: 15  STRIDE: 33
+  NULLB:2  ROWS: 1
+  NEXT_ID:0
+  #  NAME        TYPE    SZ  OFS
+  1  A1         INT   2  3
+  2  A2         INT   2  5
+  3  A3         INT   2  7
+  4  A4         INT   2  9
+  5  A5         INT   2  11
+  6  A6         INT   2  13
+  7  A7         INT   2  15
+  8  A8         INT   2  17
+  9  A9         INT   2  19
+  10  A10        INT   2  21
+  11  A11        INT   2  23
+  12  A12        INT   2  25
+  13  A13        INT   2  27
+  14  A14        INT   2  29
+  15  A15        INT   2  31
+9. 16 and 17 columns: each gives TOO MANY ITEMS
+[not run] CREATE TABLE W16 (A1 INT, ... A16 INT);
+[not run] CREATE TABLE W17 (A1 INT, ... A17 INT);
+10. Neither table exists afterwards: TABLE NOT FOUND
+[not run] SELECT * FROM W16;
+11. Name over 10 characters is cut: ABCDEFGHIJ 7, twice
+*T1
+ABCDEFGHIJ
+7
+--- 1 rows returned ---
+*T1
+ABCDEFGHIJ
+7
+--- 1 rows returned ---
+13. CREATE AS SELECT of 15 + 2 = 17 columns: TOO MANY COLUMNS
+[not run] CREATE TABLE WX AS SELECT * FROM WA a CROSS JOIN WB b;
+14. SELECT * of that join is fine: 1 row of 17 columns
+*T1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+A1,A2,A3,A4,A5,A6,A7,A8,A9,A10,A11,A12,A13,A14,A15,B1,B2
+1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,1,2
+--- 1 rows returned ---
+15. JOIN rows up to 254 bytes: CHAR(125) twice = 254: X X twice
+*T3-125,3-125
+C,C
+"X","X"
+--- 1 rows returned ---
+*T3-125,3-125
+C,C
+"X","X"
+--- 1 rows returned ---
+16. CHAR(125) + CHAR(126) = 255: ROW TOO WIDE
+[not run] SELECT * FROM WP a JOIN WQ b ON a.C = b.C;
+17. Two 254-byte rows: ROW TOO WIDE
+[not run] SELECT * FROM WM a JOIN WM b ON a.C = b.C;
+12. The full long name: either 7 or COLUMN NOT FOUND (note which)
+*T1
+ABCDEFGHIJ
+7
+--- 1 rows returned ---
+Last: CHAR(252) must stop the script with ROW TOO WIDE
+CREATE TABLE WX (C CHAR(252))
+ROW TOO WIDE
