@@ -42,7 +42,7 @@ If you need a 3-table join or a subquery do the first join, export the results t
 
 There are no indexes.  *Everything is a full table scan.*  Could they have been implemented?  Yes, but it would have required a custom DOS.  `NOTE`/`POINT` semantics aren't flexible enough -- a real C-like `ftell()`/`fseek()` with absolute offset are needed in order to implement even a modest b-tree search or a hash.  Could it have been kludged together?  Yes, but they would be very, very costly and unreliable as hell.  
 
-The alternative is to limit use to SpartaDOS which does report real file offsets.  SpartaDOS has been clunky for me (slow, seems to interact poorly with the PC-FujiNet).   I'll save this for a future version, maybe.
+The alternative is to limit use to SpartaDOS which does report real file offsets.  SpartaDOS has been clunky for me (slow, seems to interact poorly with the PC-FujiNet).   I'll save this for a future version.
 
 ### General
 15 columns per table, table names 8 characters, table headers 10 characters, and a few others.  See the manual for a rundown.
@@ -71,7 +71,7 @@ I would have put the tokenizer, parser, expression compiler (and maybe a few oth
 - I don't have real Atari hardware to test on, everything coded in emulation.  Tried with:
 	- Altirra emulation using 130XE/65XE mode
 	- DOS 2.5 running against H: and D: drives (ATR files)
-	- Limited testing under SpartaDOS 3.2g seems ok
+	- Limited testing under SpartaDOS 3.2g and BW-DOS seems ok
 - A couple of Redditors were kind enough to try this on real hardware
 	- Thank you [Scoth42](Docs/images/AntiqSQLAtari130XE_Scoth42_small.png) and [John_from_ne_il](Docs/images/AntiqSQLAtari130XE_John_from_ne_il_small.jpeg).
 	- It worked!
