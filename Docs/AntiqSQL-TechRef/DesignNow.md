@@ -4,7 +4,7 @@ What about a now() function?  Timestamp rows, etc.. and roll into maybe the Date
 
 ## Does anybody really know what time it is?
 
-- Altirra	APETIME emulation, when enabled  (can verify)
+- Altirra	APETIME emulation, when enabled  (can verify -- this turns out to be untrue)
 - Physical FujiNet	APETIME, synchronized via network time  (can't verify)
 - FujiNet-PC	APETIME (can verify)
 - AtariMax APE	Original APETIME implementation (google said it was ok?)
