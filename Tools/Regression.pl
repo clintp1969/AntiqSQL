@@ -31,7 +31,7 @@ sub read_response  {
 }
 
 my @tests = sort
-			grep { ! (/TESTFN/ or /CARDDEMO/ or /CREATFAM/) }  # These are non-deterministic
+			grep { ! (/TESTRAND/ or /CARDDEMO/ or /CREATFAM/) }  # These are non-deterministic
 			map { s/.*?(\w+\.SQL)$/$1/r } 
 			glob("c:\\github\\AntiqSQL\\Tests\\*.SQL");
 

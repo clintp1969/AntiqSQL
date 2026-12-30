@@ -37,13 +37,6 @@ UPDATE FT SET S = UPPER(S) || '!' WHERE ID = 1;
 SELECT S FROM FT WHERE ID = 1;
 .PAUSE
 
-.PRINT RAND: a different value 0-1 on every row (run twice: new values)
-SELECT ID, RAND() AS R1, RAND() * 100 AS R100 FROM FT;
-.PRINT Dice: whole numbers 1-6
-SELECT ID, ROUND(RAND() * 6 + 0.5) AS DIE FROM FT;
-.PRINT RAND in WHERE: about half the rows each run (0 to 3 rows)
-SELECT ID FROM FT WHERE RAND() < 0.5;
-
 .PRINT Last: RAND(1) must give a syntax error
 .EXPECTERR
 SELECT RAND(1);
