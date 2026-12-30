@@ -1,11 +1,6 @@
 ANTIQSQL (ANTIQSQL.XEX) - MEMORY MAP
 =========================================
-<<<<<<< Updated upstream
-Revised 2026-12-22 (one code segment; low buffers moved to $8F00; TRIM, INSTR added; ENGFUNC scratch in zero page).  
-Atari 130XE config in Altirra,
-=======
 Revised 2026-12-28 (one code segment; low buffers at $8F00; batch sort; SELECT without FROM; attract-mode VBI).  Atari 130XE config in Altirra,
->>>>>>> Stashed changes
 BASIC ROM disabled, DOS 2.5.  Loaded with DOS "L" from H1:ANTIQSQL.XEX.
 Addresses of code labels float with code size: antiqsql.lst is authoritative.
 
