@@ -2,7 +2,7 @@
 
 I don't think AntiqSQL needs indexing, it shouldn't have to deal with that scale.  But if it did, here's my thoughts.
 
-## Strategy
+## Strategy for DOS 2.5
 
 Essentially a two-level ISAM index.
 
@@ -51,7 +51,7 @@ NP                                     NP                  NP
 30 | GUAVA        | GREEN  |  2.29      7 | WATERMELON     
 ```
 
-## UPDATE/INSERT
+### UPDATE/INSERT
 
 These become expensive.  UPDATE on an indexed field would cause the index record to be found and invalidated.  (The partial could remain intact.)  Both UPDATE and INSERT entries would have to be appended to the index and then any logic to read indexes would need to also read the appended records.  Once enough of those accumulate, the index (and partial) would have to be rebuilt.
 
@@ -59,3 +59,38 @@ These become expensive.  UPDATE on an indexed field would cause the index record
 ### Is this needed?
 
 Probably not, but worth considering.
+
+## On the other hand ... BW-DOS (SpartaDOS)
+
+Rows are fixed-width, so row N starts at header + N × stride. With BW-DOS's absolute NOTE/POINT (a 3-byte file offset), the engine can jump straight to any row, and an index only has to map a key to a row number.
+
+To check before relying on this:
+- Altirra's H: device. Tables currently live on H1:. Whether H: supports POINT, and whether it uses absolute offsets or DOS 2-style sector/byte values, decides whether this works locally for me.
+
+## A plausible design
+
+- The index is a .IDX file of fixed-size (key, rownum) entries sorted by key. A 16-bit row number fits the existing 65,535-row limit.
+
+- Building it reuses the sort I already have. Scan the table, dump (key, rownum) pairs, and let OB_SORTF batch-sort and merge them. Most of CREATE INDEX already exists.
+
+- Lookups are a binary search over the .IDX using POINT. A 10,000-row table takes about 14 probes, each reading one key, then one POINT into the .DAT for the row.
+
+- Maintenance: keep a "stale" flag in the .SCH. INSERT, UPDATE, DELETE and VACUUM set it, queries ignore a stale index and do a full scan, and .REINDEX (or re-running CREATE INDEX) rebuilds it. VACUUM changes row numbers, so it would have to invalidate the index anyway.
+
+## Savings
+
+- WHERE key = x on 10k  .... Full scan  ... to ~15 seeks
+- JOIN on t1.a = t2.a where t2 is indexed .... t2 rescanned for every 4kb of t1 ... to one indexed lookup per t1 row <-- woo!
+- ORDER BY indexed_key .... dump/sort/merge  .... walk index and fetch row, but each row is a random read, so...
+
+## Cost
+
+- 24 bit note/point wrappers
+- binary search
+- planner... see index_col = value and choosing the index <-- a challenge!
+- create index -- cheap
+- stale flag -- cheap, and we already write the SCH for situations that would require re-indexing anyway.
+
+### Is THIS needed?
+
+Probably not, but worth considering even more than the DOS 2.5 plan.
