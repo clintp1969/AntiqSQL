@@ -77,7 +77,7 @@ The application occupies $2800–$BBFF (37,888 bytes, or 37 KiB), with a further
 
 | Load segment | Occupied range | Bytes used | Bytes free |
 |---|---|---:|---:|
-| Code and read-only data | `$2800–$8E98` | 26265 | 103 |
+| Code and read-only data | `$2800–$8EDC` | 26333 | 35 |
 
 The listing establishes the exclusive endpoint `$8E99`; the occupied span is 26265 bytes, excluding XEX framing and run vector. All code and read-only data form one load segment, and its free space is one block below the buffers. The low buffer block starts at LOBUF, defined as OBPL−$E00, so it always sits directly under the upper working area; every low buffer is an offset from LOBUF.
 
@@ -243,7 +243,7 @@ DOS 2.5 should be configured for at least six simultaneous files. DB_CHK checks 
 
 DOLOAD opens IOCB #2 and assembles statements into INBUF. LF and ATASCII EOL establish line boundaries; CR is discarded. SQL statements terminate with semicolons; physical newlines become spaces. Meta-commands terminate at line boundaries. The assembler tracks quotes: outside '...' or "..." it drops -- comments to the end of the line and ends a statement at a semicolon; inside quotes both are text. The tokenizer also treats -- outside a string as the end of the input, which gives comments at the prompt and over the network. Input beyond 254 bytes is discarded. Terminate SQL with semicolons and meta-commands with line endings; an unfinished statement at EOF is not executed.
 
-DL_PROCESS invokes TOKRUN, PARSE and ENGINE. SQL errors echo the failing statement, close the script and return to the shell; earlier writes remain. DLM_SCR selects continuation. DLM_CALLMETA saves the stack pointer and sets DL_INMETA; PROMPT redirects through DLM_BACK to resume the script. Nested .LOAD terminates the active script. .QUIT inside a script closes the script; .PAUSE is bypassed when a network client is connected. AX_RUN optionally opens AUTORUN.SQL on the data device at startup. AUTORUN.SYS is a separate DOS binary startup mechanism.
+DL_PROCESS invokes TOKRUN, PARSE and ENGINE. SQL errors echo the failing statement, close the script and return to the shell; earlier writes remain. .EXPECTERR sets DL_XE: the next error goes through DL_FAIL to DL_NEXT and the script continues, while a success (DL_OK) or EOF prints EXPECTED ERROR and stops the script. DL_LOOP_INIT clears DL_XE. DLM_SCR selects continuation. DLM_CALLMETA saves the stack pointer and sets DL_INMETA; PROMPT redirects through DLM_BACK to resume the script. Nested .LOAD terminates the active script. .QUIT inside a script closes the script; .PAUSE is bypassed when a network client is connected. AX_RUN optionally opens AUTORUN.SQL on the data device at startup. AUTORUN.SYS is a separate DOS binary startup mechanism.
 
 ## 18. FujiNet Networking Implementation
 

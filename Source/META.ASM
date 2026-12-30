@@ -520,6 +520,8 @@ OD16ONES:
 ; become spaces within a statement.  $0D (CR) is stripped.  "--" comments are
 ; stripped to end-of-line.  Lines whose first non-space char is '.' are
 ; meta-commands passed to DLM_RUN (ENGSCR.ASM) without tokenizing.
+; An error stops the script unless .EXPECTERR came before the statement (DL_XE);
+; then the script continues, and a success (or EOF) stops it with EXPECTED ERROR.
 ;
 ; Uses IOCB #2 for reading the script, keeping IOCB #1 free for ENGINE's
 ; .SCH/.DAT file I/O while the script is open.
@@ -559,6 +561,7 @@ DL_LOOP_INIT:
     STA SLEN            ; statement accumulator starts empty
     STA ECIDX           ; ECIDX reused as "previous char" for '--' detection
     STA DL_Q            ; not inside a quoted string
+    STA DL_XE           ; no .EXPECTERR pending
 
 ; --- read one byte from the script file ---
 DL_BYTE:
@@ -680,8 +683,7 @@ DL_SQL:
     LDA #<DLTOKERR_MSG
     LDY #>DLTOKERR_MSG
     JSR OUTSF
-    JSR LF_CLOS
-    JMP PROMPT
+    JMP DL_FAIL
 DL_RETHI_OK:
     LDA RETLO
     BEQ DL_NEXT         ; no tokens (blank after tokenizing)
@@ -692,19 +694,34 @@ DL_RETHI_OK:
     LDA #<DLSYNMSG
     LDY #>DLSYNMSG
     JSR OUTSF
-    JSR LF_CLOS
-    JMP PROMPT
+    JMP DL_FAIL
 DL_PARSE_OK:
     JSR ENGINE
-    BCC DL_NEXT         ; success: next statement
-    ; engine error: stop
+    BCC DL_OK           ; success
+    ; engine error
     PHA
     JSR DL_ECHO
     PLA
     TAX
     JSR ENG_EMSG        ; message (+ CIO status number), flushed
-    JSR LF_CLOS
-    JMP PROMPT
+    JMP DL_FAIL
+
+; Success: fine unless .EXPECTERR was pending, which makes it a test failure.
+DL_OK:
+    LDA DL_XE
+    BEQ DL_NEXT
+    JSR DL_ECHO
+DL_UNMET:
+    LDA #<DLXEMSG
+    LDY #>DLXEMSG
+    JSR OUTSF
+    JMP DL_STOP
+
+; Error (already reported): continue if .EXPECTERR was pending, else stop.
+DL_FAIL:
+    LDA DL_XE
+    BEQ DL_STOP
+    DEC DL_XE
 
 DL_NEXT:
     LDA #0
@@ -714,6 +731,9 @@ DL_NEXT:
     JMP DL_BYTE
 
 DL_EOF:
+    LDA DL_XE
+    BNE DL_UNMET        ; .EXPECTERR with no statement after it
+DL_STOP:
     JSR LF_CLOS
     JMP PROMPT
 
@@ -734,6 +754,8 @@ DL_ECHO1:
 
 DL_LEN: dta 0
 DL_Q:   dta 0           ; quote char while inside a quoted string, else 0
+DL_XE:  dta 0           ; 1 = .EXPECTERR: the next SQL statement must fail
+DLXEMSG: dta c'EXPECTED ERROR',0
 
 ; =============================================================================
 ; DL_FNAME  Build "device:FILENAME\9B" in FNAME from raw INBUF characters.

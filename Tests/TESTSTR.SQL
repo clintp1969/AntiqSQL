@@ -1,7 +1,6 @@
 -- TRIM(mode, c, s) and INSTR(s, f [, start]).  Scratch tables ST, IT.
 -- Results are wrapped in [ ] so leading and trailing spaces show.
--- .LOAD stops at the first error, so statements that should fail are only
--- printed ([not run]); type them at SQL> to check the message.
+-- Statements that should fail follow .EXPECTERR.
 
 .PRINT TESTSTR: TRIM and INSTR
 DROP TABLE IF EXISTS ST;
@@ -68,9 +67,12 @@ SELECT '['||SUBSTR(S,INSTR(S,'L'))||']' AS T,INSTR(TRIM(3,' ','  AB  '),'B') AS 
 .PAUSE
 
 .PRINT 10. Errors (syntax errors: wrong argument count; LENGTH is gone)
-.PRINT [not run] SELECT TRIM(1,'X') FROM IT;
-.PRINT [not run] SELECT INSTR('A') FROM IT;
-.PRINT [not run] SELECT LENGTH(S) FROM IT;
+.EXPECTERR
+SELECT TRIM(1,'X') FROM IT;
+.EXPECTERR
+SELECT INSTR('A') FROM IT;
+.EXPECTERR
+SELECT LENGTH(S) FROM IT;
 
 DROP TABLE ST;
 DROP TABLE IT;

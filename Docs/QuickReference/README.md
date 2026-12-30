@@ -294,6 +294,7 @@ One command per line, without a terminating semicolon.
 | `.VACUUM table` | Physically remove deleted records |
 | `.PRINT text` | Print raw text |
 | `.PAUSE` | Wait for RETURN locally; bypassed for remote client |
+| `.EXPECTERR` | Script only: next SQL statement must fail; script continues |
 | `.PAGE` | Toggle screen paging |
 | `.NET` | Toggle network server |
 | `.BYE` | Disconnect current client; keep listener |
@@ -326,6 +327,7 @@ See [commands](../AntiqSQL-Manual/README.md#chapter-20), [import](../AntiqSQL-Ma
 | EOF | Pending unterminated text is not executed |
 | Nested .LOAD | Rejected; active script terminates |
 | SQL error | Stops script; previous successful statements remain effective |
+| .EXPECTERR | Next SQL statement must fail; on success or EOF the script stops with EXPECTED ERROR |
 | .QUIT | Stops script without exiting to DOS |
 | .PAUSE | Waits locally; skipped with connected client |
 

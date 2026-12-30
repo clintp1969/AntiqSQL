@@ -14,6 +14,7 @@
 .PRINT  .BYE           Drop network client
 .PRINT  .PRINT text    Print text line
 .PRINT  .PAUSE         Wait for RETURN key
+.PRINT  .EXPECTERR     Next stmt must fail
 .PRINT  .QUIT          Stop script / to DOS
 .PRINT
 .PAUSE

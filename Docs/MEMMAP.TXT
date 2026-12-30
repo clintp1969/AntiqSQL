@@ -12,13 +12,13 @@ Addresses of code labels float with code size: antiqsql.lst is authoritative.
 
 LOAD SEGMENT (one, in ANTIQSQL.XEX)
 -----------------------------------
-$2800-~$8E98  All code and read-only data, in include order: AntiqSQL,
+$2800-~$8EDC  All code and read-only data, in include order: AntiqSQL,
               TOKCORE, PARSE, ENGINE (+ ENGCREATE, ENGINSERT, ENGUTIL,
               ENGSELECT, ENGWHERE), META, NETSRV, shell data (KWTAB, banner,
               messages, error tables), then ENGJOIN, ENGREAL, ENGEXPR,
               ENGORDER, ENGOUTF, ENGGROUP, ENGDEL, ENGSCR, ENGUPD, ENGVAC,
               ENGINSEL, ENGFUNC, ENGIMP, ENGPAD, ENGDIST.
-              MADS guard: must end below LOBUF ($8F00).  ~103 bytes free
+              MADS guard: must end below LOBUF ($8F00).  ~35 bytes free
               (2026-12-28).  Put new code with the code it belongs to.
 Run address: START ($2800).
 
@@ -211,7 +211,7 @@ IS_RUN start using $B000/$B100 only after that sort is finished.
 
 FREE MEMORY
 -----------
-~$8E99-$8EFF  between the code and LOBUF (~103 bytes, one block)
+~$8EDD-$8EFF  between the code and LOBUF (~35 bytes, one block)
 $80, $82, $9E, $BD  zero page
 $92FC-$930B, $931C-$931F, $93F0-$93FF, $BC00-$BC1F  small buffer scraps
 To get more code room: shrink PRIBUF by whole pages (each KB taken costs join

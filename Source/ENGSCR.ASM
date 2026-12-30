@@ -89,6 +89,14 @@ DLM_GO2:
     BNE DLMB3
     JMP DLM_QUIT
 DLMB3:
+    LDA #<DLM_WXE
+    LDY #>DLM_WXE
+    JSR DLM_IS
+    BNE DLMB3A
+    LDA #1
+    STA DL_XE           ; the next SQL statement must fail (META.ASM DL_FAIL)
+    JMP DL_NEXT
+DLMB3A:
     LDA #<LOADCMD
     LDY #>LOADCMD
     JSR DLM_IS
@@ -709,6 +717,7 @@ DLM_MBADDV: dta c'BAD DEVICE, USE D1: OR H1: ETC',0
 
 DLM_WPRINT: dta c'PRINT',0  ; ASCIZ command name for .PRINT
 DLM_WPAUSE: dta c'PAUSE',0  ; ASCIZ command name for .PAUSE
+DLM_WXE:    dta c'EXPECTERR',0  ; ASCIZ command name for .EXPECTERR (script only)
 DLM_MPAUSE: dta c'Press <return> to continue',0
 DLM_WPAGE:  dta c'PAGE',0   ; ASCIZ command name for .PAGE
 DLM_WNET:   dta c'NET',0    ; ASCIZ command name for .NET (NETSRV.ASM)

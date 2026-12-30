@@ -1,9 +1,8 @@
 -- Exact width edges (scratch tables WM, WX, WA, WB, WL, WP, WQ).
 -- Limits: 15 columns; a table row at most 254 bytes (status byte + null
 -- bytes + data); a result row at most 255 (row number + null bytes + data).
--- .LOAD stops at the first error, so statements that should fail are only
--- printed ([not run]); type them at SQL> to check the message.  The script
--- ends with test 12 (may fail) and then one deliberate ROW TOO WIDE.
+-- Statements that should fail follow .EXPECTERR.  The script ends with
+-- test 12 (may fail) and then one deliberate ROW TOO WIDE, which must stop it.
 
 .PRINT TESTWMAX: exact width edges
 DROP TABLE IF EXISTS WM;
@@ -19,10 +18,14 @@ DROP TABLE IF EXISTS WQ;
 .PRINT 1. Widest row, CHAR(251) = 254 bytes: accepted, no message
 CREATE TABLE WM (C CHAR(251));
 .PRINT 2. One byte more: each gives ROW TOO WIDE
-.PRINT [not run] CREATE TABLE WX (C CHAR(252));
-.PRINT [not run] CREATE TABLE WX (C CHAR(253));
-.PRINT [not run] CREATE TABLE WX (ID INT, C CHAR(250));
-.PRINT [not run] CREATE TABLE WX (C CHAR(255));
+.EXPECTERR
+CREATE TABLE WX (C CHAR(252));
+.EXPECTERR
+CREATE TABLE WX (C CHAR(253));
+.EXPECTERR
+CREATE TABLE WX (ID INT, C CHAR(250));
+.EXPECTERR
+CREATE TABLE WX (C CHAR(255));
 .PRINT 3. CHAR(256) wraps to CHAR(0) (known, accepted): schema shows it
 CREATE TABLE WX (C CHAR(256));
 .SCHEMA WX
@@ -45,8 +48,10 @@ SELECT * FROM WM;
 .PAUSE
 
 .PRINT 7. Result rows past 255 bytes: each gives ROW TOO WIDE
-.PRINT [not run] SELECT C, LEN(C) FROM WM;
-.PRINT [not run] SELECT C || 'X' FROM WM;
+.EXPECTERR
+SELECT C, LEN(C) FROM WM;
+.EXPECTERR
+SELECT C || 'X' FROM WM;
 
 .PRINT 8. 15 columns: 1 15, 15 columns in the schema
 CREATE TABLE WA (A1 INT, A2 INT, A3 INT, A4 INT, A5 INT, A6 INT, A7 INT, A8 INT, A9 INT, A10 INT, A11 INT, A12 INT, A13 INT, A14 INT, A15 INT);
@@ -56,10 +61,13 @@ SELECT A1, A15 FROM WA;
 .PAUSE
 
 .PRINT 9. 16 and 17 columns: each gives TOO MANY ITEMS
-.PRINT [not run] CREATE TABLE W16 (A1 INT, ... A16 INT);
-.PRINT [not run] CREATE TABLE W17 (A1 INT, ... A17 INT);
+.EXPECTERR
+CREATE TABLE W16 (A1 INT, A2 INT, A3 INT, A4 INT, A5 INT, A6 INT, A7 INT, A8 INT, A9 INT, A10 INT, A11 INT, A12 INT, A13 INT, A14 INT, A15 INT, A16 INT);
+.EXPECTERR
+CREATE TABLE W17 (A1 INT, A2 INT, A3 INT, A4 INT, A5 INT, A6 INT, A7 INT, A8 INT, A9 INT, A10 INT, A11 INT, A12 INT, A13 INT, A14 INT, A15 INT, A16 INT, A17 INT);
 .PRINT 10. Neither table exists afterwards: TABLE NOT FOUND
-.PRINT [not run] SELECT * FROM W16;
+.EXPECTERR
+SELECT * FROM W16;
 
 .PRINT 11. Name over 10 characters is cut: ABCDEFGHIJ 7, twice
 CREATE TABLE WL (ABCDEFGHIJKL INT);
@@ -71,7 +79,8 @@ SELECT ABCDEFGHIJ FROM WL;
 .PRINT 13. CREATE AS SELECT of 15 + 2 = 17 columns: TOO MANY COLUMNS
 CREATE TABLE WB (B1 INT, B2 INT);
 INSERT INTO WB VALUES (1, 2);
-.PRINT [not run] CREATE TABLE WX AS SELECT * FROM WA a CROSS JOIN WB b;
+.EXPECTERR
+CREATE TABLE WX AS SELECT * FROM WA a CROSS JOIN WB b;
 .PRINT 14. SELECT * of that join is fine: 1 row of 17 columns
 SELECT * FROM WA a CROSS JOIN WB b;
 .PAUSE
@@ -84,9 +93,11 @@ INSERT INTO WQ VALUES ('X');
 SELECT a.C, b.C FROM WP a JOIN WP b ON a.C = b.C;
 SELECT * FROM WP a JOIN WP b ON a.C = b.C;
 .PRINT 16. CHAR(125) + CHAR(126) = 255: ROW TOO WIDE
-.PRINT [not run] SELECT * FROM WP a JOIN WQ b ON a.C = b.C;
+.EXPECTERR
+SELECT * FROM WP a JOIN WQ b ON a.C = b.C;
 .PRINT 17. Two 254-byte rows: ROW TOO WIDE
-.PRINT [not run] SELECT * FROM WM a JOIN WM b ON a.C = b.C;
+.EXPECTERR
+SELECT * FROM WM a JOIN WM b ON a.C = b.C;
 .PAUSE
 
 DROP TABLE WM;

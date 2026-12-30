@@ -485,6 +485,7 @@ Derived tables are persistent on `.DRIVE`, not `.TEMP`; explicitly drop them whe
 | .VACUUM table | Compact table |
 | .PRINT text | Print message |
 | .PAUSE | Wait for RETURN locally; no wait when a network client is connected |
+| .EXPECTERR | Script only: the next SQL statement must fail; its error is shown and the script continues |
 | .PAGE | Toggle screen paging |
 | .NET | Toggle network mode |
 | .BYE | Disconnect network client |
@@ -533,7 +534,7 @@ SELECT * FROM ITEMS;
 .PAUSE
 ```
 
-Save as INIT.SQL and execute `.LOAD INIT.SQL`. Nested .LOAD is refused and stops the script. .QUIT inside a script stops the script rather than exiting to DOS. ESC during output can also stop a script. Tokenizer, parser or engine errors stop the script; earlier successful statements are not rolled back. `.PAUSE` waits locally but is skipped when a network client is connected. Use isolated storage for destructive initialization scripts.
+Save as INIT.SQL and execute `.LOAD INIT.SQL`. Nested .LOAD is refused and stops the script. .QUIT inside a script stops the script rather than exiting to DOS. ESC during output can also stop a script. Tokenizer, parser or engine errors stop the script; earlier successful statements are not rolled back. After `.EXPECTERR`, the next SQL statement is expected to fail: its error is shown and the script continues. If it succeeds instead (or the script ends first), the script stops with EXPECTED ERROR. Errors from meta-commands are not covered. `.PAUSE` waits locally but is skipped when a network client is connected. Use isolated storage for destructive initialization scripts.
 
 ### Automatic startup script
 
@@ -937,6 +938,7 @@ The following reference is adapted from HELP.SQL for AntiqSQL v1.0. It includes 
 .PRINT  .PAGE          Toggle screen paging
 .PRINT  .PRINT text    Print text line
 .PRINT  .PAUSE         Wait locally only
+.PRINT  .EXPECTERR     Next stmt must fail
 .PRINT  .NET           Toggle network mode
 .PRINT  .BYE           Disconnect client
 .PRINT  .QUIT          Stop script / to DOS
