@@ -40,7 +40,8 @@ COUNT(*),AVG(S.PTS)
 4,41.5
 --- 1 rows returned ---
 9. Expect error NOT A GROUP KEY
-[not run]SELECT PLAYER, COUNT(*) FROM SCORES;
+SELECT PLAYER, COUNT(*) FROM SCORES
+NOT A GROUP KEY
 TESTAGG done
 TESTCROS: CROSS JOIN, every GUILDS row with every HEROES row
 1. Every pairing: 3 guilds x 5 heroes = 15 rows
@@ -134,14 +135,16 @@ COUNT(*)
 --- 1 rows returned ---
 6. DROP TABLE IF EXISTS on a missing table: no message at all
 7. Plain DROP TABLE on a missing table: expect TABLE NOT FOUND
-[not run] DROP TABLE DTEST;
+DROP TABLE DTEST
+TABLE NOT FOUND
 8. CREATE TABLE IF NOT EXISTS twice: no message, the row survives (ZOE)
 *T1,3-10
 ID,NAME
 1,"ZOE"
 --- 1 rows returned ---
 9. Plain CREATE of an existing table: expect TABLE EXISTS
-[not run] CREATE TABLE DTEST (ID INT);
+CREATE TABLE DTEST (ID INT)
+TABLE EXISTS
 10. IF NOT EXISTS with AS SELECT: no message, still just ZOE
 *T1,3-10
 ID,NAME
@@ -335,10 +338,12 @@ N
 7
 8
 --- 2 rows returned ---
-13. Errors: SELECT * needs FROM (EXPECTED FROM); a column name
+13. Errors: SELECT * needs FROM (SYNTAX ERROR IN SCRIPT); a column name
 without FROM is COLUMN NOT FOUND
-[not run] SELECT *;
-[not run] SELECT FNAME;
+SELECT *
+SYNTAX ERROR IN SCRIPT
+SELECT FNAME
+COLUMN NOT FOUND
 TESTEXPR done
 TESTMRG: External File-Merge Sort (6 x 12 = 72 rows)
 Sorting by RATING DESC, AUTHOR ASC across multiple flushes...
@@ -419,6 +424,69 @@ ID,AUTHOR,ID,TITLE,RATING
 6,"LE GUIN",12,"UNFINISHED",
 --- 72 rows returned ---
 TESTEXTR done
+TESTFN: scalar functions and ||
+LEN UPPER LOWER: 5 HELLO hello / 5 WORLD world / NULLs
+*T1,3-12,3-12
+LEN(S),UPPER(S),LOWER(S)
+5,"HELLO","hello"
+5,"WORLD","world"
+,,
+--- 3 rows returned ---
+SUBSTR: ell, llo, empty, empty, H
+*T3-3,3-12,3-12,3-0,3-1
+SUBSTR(S,2,SUBSTR(S,3,SUBSTR(S,9,SUBSTR(S,2,SUBSTR(S,1
+"ell","llo","","","H"
+--- 1 rows returned ---
+ASC and CHR: 72 and A, then NULL for CHR(300)
+*T1,3-1,3-1
+ASC(S),CHR(65),CHR(300)
+72,"A",
+--- 1 rows returned ---
+ABS: 7 2.5 / 12 3.456 / NULL NULL
+*T1,2
+ABS(N),ABS(R)
+7,2.5
+12,3.456
+,
+--- 3 rows returned ---
+ROUND: 3 2.5 / -3 -3.46 (halves away from zero, INT stays INT)
+*T2,2
+ROUND(R),ROUND(R,2)
+3,2.5
+-3,-3.46
+--- 2 rows returned ---
+COALESCE: the NULL row gives none, 0 and 9.9
+*T3-12,1,2
+COALESCE(S,COALESCE(N,COALESCE(R
+"Hello",-7,2.5
+"world",12,-3.456
+"none",0,9.9
+--- 3 rows returned ---
+|| with numbers converted: Hello-7, world12, NULL
+*T3-18
+S||N
+"Hello-7"
+"world12"
+
+--- 3 rows returned ---
+*T3-26
+TXT
+"ID=2 R=-3.456"
+--- 1 rows returned ---
+In WHERE and UPDATE: 1 rows, then 1 rows updated, then HELLO!
+*T3-12
+S
+"Hello"
+--- 1 rows returned ---
+--- 1 rows updated ---
+*T3-12
+S
+"HELLO!"
+--- 1 rows returned ---
+Last: RAND(1) must give a syntax error
+SELECT RAND(1)
+SYNTAX ERROR IN SCRIPT
+TESTFN done
 TESTGRP: GROUP BY
 1. Toons per studio (expect 1->3, 2->2)
 *T1,1
@@ -479,7 +547,8 @@ STID,COUNT(*)
 2,1
 --- 2 rows returned ---
 10. Expect error NOT A GROUP KEY (FNAME)
-[not run] SELECT STID, FNAME, COUNT(*) FROM TOONS GROUP BY STID;
+SELECT STID, FNAME, COUNT(*) FROM TOONS GROUP BY STID
+NOT A GROUP KEY
 TESTGRP done
 TESTIF: IF(cond, a, b)
 1. CHAR result: BIG for QTY>2, else SMALL; QTY NULL -> SMALL
@@ -578,10 +647,13 @@ PRODUCT,T
 "PEAR",18
 --- 6 rows returned ---
 9. Wrong argument counts are parse errors
-[not run] SELECT IF(QTY>2,1) FROM SALES;
-[not run] SELECT IF(QTY>2,1,2,3) FROM SALES;
+SELECT IF(QTY>2,1) FROM SALES
+SYNTAX ERROR IN SCRIPT
+SELECT IF(QTY>2,1,2,3) FROM SALES
+SYNTAX ERROR IN SCRIPT
 10. A condition starting with '(' is rejected
-[not run] SELECT IF((QTY+1)>2,1,0) FROM SALES;
+SELECT IF((QTY+1)>2,1,0) FROM SALES
+SYNTAX ERROR IN SCRIPT
 IF REGRESSION 1 - TRUE FALSE NULL
 EXPECT 10 20 20
 *T1,1,1
@@ -823,13 +895,18 @@ ID,WHO,AGE
 N,AVGAGE
 3,29.83333333
 --- 1 rows returned ---
-5. Errors, in order: TABLE EXISTS, WRONG VALUE COUNT, TYPE MISMATCH,
+5. Errors, in order: TABLE EXISTS, TYPE MISMATCH, WRONG VALUE COUNT,
 DUPLICATE COLUMN, TABLE NOT FOUND
-[not run] CREATE TABLE COPY AS SELECT NAME FROM SRC;
-[not run] INSERT INTO STATS SELECT NAME FROM SRC;
-[not run] INSERT INTO STATS SELECT ID, NAME, AGE FROM SRC;
-[not run] CREATE TABLE BAD AS SELECT S.NAME, C.NAME FROM SRC S JOIN COPY C ON S.NAME = C.NAME;
-[not run] INSERT INTO NOSUCH SELECT NAME FROM SRC;
+CREATE TABLE COPY AS SELECT NAME FROM SRC
+TABLE EXISTS
+INSERT INTO STATS SELECT NAME FROM SRC
+TYPE MISMATCH
+INSERT INTO STATS SELECT ID, NAME, AGE FROM SRC
+WRONG VALUE COUNT
+CREATE TABLE BAD AS SELECT S.NAME, C.NAME FROM SRC S JOIN COPY C ON S.NAME = C.NAME
+DUPLICATE COLUMN
+INSERT INTO NOSUCH SELECT NAME FROM SRC
+TABLE NOT FOUND
 TESTIS done
 TESTJOIN: INNER and LEFT JOIN
 1. Every movie; TRON appears once with NULL CAST cols (5 rows)
@@ -950,7 +1027,8 @@ NAME
 8. LIMIT before INTO OUTFILE: LIMTEST.TXT holds ANN BOB CAL
 --- 3 rows returned ---
 9. LIMIT 2.5 must give a syntax error
-[not run] SELECT NAME FROM LT LIMIT 2.5;
+SELECT NAME FROM LT LIMIT 2.5
+SYNTAX ERROR IN SCRIPT
 TESTLIM done
 TESTORD: ORDER BY (Sci-Fi Books)
 1. REAL key, ascending (NULL first: SOLARIS, HEINLEIN, I ROBOT, FOUNDATION, DUNE)
@@ -1001,7 +1079,8 @@ AUTHOR,TITLE,RATING
 6. SELECT * by INT then REAL DESC, written to INTREAL.TXT
 --- 5 rows returned ---
 7. RATING is not in the select list: expect COLUMN NOT FOUND
-[not run] SELECT TITLE FROM BOOKS ORDER BY RATING;
+SELECT TITLE FROM BOOKS ORDER BY RATING
+COLUMN NOT FOUND
 TESTORD done
 TESTRGHT: RIGHT JOIN
 1. SELECT * RIGHT JOIN: HEROES cols first, NULLs for DARKHORSE
@@ -1107,6 +1186,7 @@ TESTSCR: meta-commands in a script
 1. Expect a table list next (includes PROBES)
 TABLES:
   BIGCITY SCH 001›
+  CCOUNT  SCH 001›
   COUNTRY SCH 001›
   FAMILY  SCH 001›
   MEMBERS SCH 001›
@@ -1290,9 +1370,12 @@ T,N,X
 "[LLO]",2,
 --- 1 rows returned ---
 10. Errors (syntax errors: wrong argument count; LENGTH is gone)
-[not run] SELECT TRIM(1,'X') FROM IT;
-[not run] SELECT INSTR('A') FROM IT;
-[not run] SELECT LENGTH(S) FROM IT;
+SELECT TRIM(1,'X') FROM IT
+SYNTAX ERROR IN SCRIPT
+SELECT INSTR('A') FROM IT
+SYNTAX ERROR IN SCRIPT
+SELECT LENGTH(S) FROM IT
+SYNTAX ERROR IN SCRIPT
 TESTSTR done
 TESTUPD: UPDATE on scratch table UTEST
 1. Expect 3 rows
@@ -1329,9 +1412,11 @@ ID,NAME,QTY,PRICE
 5. Expect 0 rows updated
 --- 0 rows updated ---
 6. Expect TYPE MISMATCH (CHAR into INT)
-[not run] UPDATE UTEST SET QTY = 'TEN';
+UPDATE UTEST SET QTY = 'TEN'
+TYPE MISMATCH
 7. Expect COLUMN NOT FOUND
-[not run] UPDATE UTEST SET COLOR = 1;
+UPDATE UTEST SET COLOR = 1
+COLUMN NOT FOUND
 TESTUPD done
 TESTUPJ: UPDATE ... FROM (join update)
 1. Expect 2 rows updated: orders 1 and 3 SHIPPED, TOTAL 10 each
@@ -1353,9 +1438,11 @@ ID,QTY
 4,2
 --- 4 rows returned ---
 3. Expect COLUMN NOT FOUND (PRICE belongs to PROD, only ORD is updated)
-[not run] UPDATE ORD O SET PRICE = 1 FROM PROD P ON O.PRODID = P.PID;
+UPDATE ORD O SET PRICE = 1 FROM PROD P ON O.PRODID = P.PID
+COLUMN NOT FOUND
 4. Expect NO SELF-JOIN UPDATE (same table twice, even with aliases)
-[not run] UPDATE ORD A SET QTY = B.QTY FROM ORD B ON A.ID = B.ID;
+UPDATE ORD A SET QTY = B.QTY FROM ORD B ON A.ID = B.ID
+NO SELF-JOIN UPDATE
 TESTUPJ done
 TESTVAC: .VACUUM on scratch table VTEST
 1. Expect 2 rows deleted
@@ -1560,10 +1647,14 @@ TESTWIDE done
 TESTWMAX: exact width edges
 1. Widest row, CHAR(251) = 254 bytes: accepted, no message
 2. One byte more: each gives ROW TOO WIDE
-[not run] CREATE TABLE WX (C CHAR(252));
-[not run] CREATE TABLE WX (C CHAR(253));
-[not run] CREATE TABLE WX (ID INT, C CHAR(250));
-[not run] CREATE TABLE WX (C CHAR(255));
+CREATE TABLE WX (C CHAR(252))
+ROW TOO WIDE
+CREATE TABLE WX (C CHAR(253))
+ROW TOO WIDE
+CREATE TABLE WX (ID INT, C CHAR(250))
+ROW TOO WIDE
+CREATE TABLE WX (C CHAR(255))
+ROW TOO WIDE
 3. CHAR(256) wraps to CHAR(0) (known, accepted): schema shows it
 TABLE: WX
   VER:1  COLS: 1  STRIDE: 3
@@ -1594,8 +1685,10 @@ C
 "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 --- 1 rows returned ---
 7. Result rows past 255 bytes: each gives ROW TOO WIDE
-[not run] SELECT C, LEN(C) FROM WM;
-[not run] SELECT C || 'X' FROM WM;
+SELECT C, LEN(C) FROM WM
+ROW TOO WIDE
+SELECT C || 'X' FROM WM
+ROW TOO WIDE
 8. 15 columns: 1 15, 15 columns in the schema
 *T1,1
 A1,A15
@@ -1621,11 +1714,14 @@ TABLE: WA
   13  A13        INT   2  27
   14  A14        INT   2  29
   15  A15        INT   2  31
-9. 16 and 17 columns: each gives TOO MANY ITEMS
-[not run] CREATE TABLE W16 (A1 INT, ... A16 INT);
-[not run] CREATE TABLE W17 (A1 INT, ... A17 INT);
+9. 16 and 17 columns: each gives SYNTAX ERROR IN SCRIPT
+CREATE TABLE W16 (A1 INT, A2 INT, A3 INT, A4 INT, A5 INT, A6 INT, A7 INT, A8 INT, A9 INT, A10 INT, A11 INT, A12 INT, A13 INT, A14 INT, A15 INT, A16 INT)
+SYNTAX ERROR IN SCRIPT
+CREATE TABLE W17 (A1 INT, A2 INT, A3 INT, A4 INT, A5 INT, A6 INT, A7 INT, A8 INT, A9 INT, A10 INT, A11 INT, A12 INT, A13 INT, A14 INT, A15 INT, A16 INT, A17 INT)
+SYNTAX ERROR IN SCRIPT
 10. Neither table exists afterwards: TABLE NOT FOUND
-[not run] SELECT * FROM W16;
+SELECT * FROM W16
+TABLE NOT FOUND
 11. Name over 10 characters is cut: ABCDEFGHIJ 7, twice
 *T1
 ABCDEFGHIJ
@@ -1636,7 +1732,8 @@ ABCDEFGHIJ
 7
 --- 1 rows returned ---
 13. CREATE AS SELECT of 15 + 2 = 17 columns: TOO MANY COLUMNS
-[not run] CREATE TABLE WX AS SELECT * FROM WA a CROSS JOIN WB b;
+CREATE TABLE WX AS SELECT * FROM WA a CROSS JOIN WB b
+TOO MANY COLUMNS
 14. SELECT * of that join is fine: 1 row of 17 columns
 *T1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 A1,A2,A3,A4,A5,A6,A7,A8,A9,A10,A11,A12,A13,A14,A15,B1,B2
@@ -1652,9 +1749,11 @@ C,C
 "X","X"
 --- 1 rows returned ---
 16. CHAR(125) + CHAR(126) = 255: ROW TOO WIDE
-[not run] SELECT * FROM WP a JOIN WQ b ON a.C = b.C;
+SELECT * FROM WP a JOIN WQ b ON a.C = b.C
+ROW TOO WIDE
 17. Two 254-byte rows: ROW TOO WIDE
-[not run] SELECT * FROM WM a JOIN WM b ON a.C = b.C;
+SELECT * FROM WM a JOIN WM b ON a.C = b.C
+ROW TOO WIDE
 12. The full long name: either 7 or COLUMN NOT FOUND (note which)
 *T1
 ABCDEFGHIJ
